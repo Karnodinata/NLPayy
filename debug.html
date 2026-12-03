@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>NLPayy Debug Panel</title>
+  <style>
+    body { font-family: monospace; background: #1a1a1a; color: #00ff00; padding: 20px; }
+    h2 { color: #ffaa00; }
+    pre { background: #111; padding: 12px; border: 1px solid #333; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow-y: auto; }
+    button { background: #004871; color: white; border: none; padding: 8px 16px; margin: 4px; cursor: pointer; font-family: monospace; }
+    button:hover { background: #0066aa; }
+    .ok { color: #00ff00; }
+    .err { color: #ff4444; }
+    .warn { color: #ffaa00; }
+    hr { border-color: #333; }
+    input[type=text], textarea { background: #111; color: #ccc; border: 1px solid #555; padding: 6px; width: 100%; font-family: monospace; }
+    textarea { height: 80px; }
+  </style>
+</head>
+<body>
+<h2>⚡ NLPayy Debug Panel</h2>
+
+<h3 style="color:#ffaa00">1. sessionStorage Inspector</h3>
+<button onclick="checkSession()">🔍 Lihat sessionStorage</button>
+<button onclick="clearSession()">🗑️ Clear sessionStorage</button>
+<pre id="session-out">Klik tombol untuk melihat...</pre>
+
+<hr>
+<h3 style="color:#ffaa00">2. API Test — /api/analyze</h3>
+<p style="color:#ccc">Kirim CSV test ke backend:</p>
+<textarea id="csv-input">komentar
+Kebijakan subsidi tepat sasaran ini patut diapresiasi, sangat membantu masyarakat kecil.
+Keren banget harga beras melambung tinggi, makasih ya pak bikin rakyat puasa tiap hari!
+Sebaiknya pemerintah melakukan audit transparansi anggaran sebelum menaikkan pajak.
+Kapan aturan baru efisiensi anggaran ini mulai berlaku secara resmi di daerah?
+Jalanan rusak parah bertahun-tahun gak pernah diperbaiki, kecewa berat!</textarea>
+<br>
+<label style="color:#ccc">Model: </label>
+<select id="model-select" style="background:#111;color:#ccc;border:1px solid #555;padding:4px;font-family:monospace">
+  <option value="indobert">IndoBERT</option>
+  <option value="svm">SVM</option>
+  <option value="naive_bayes">Naive Bayes</option>
+  <option value="lexicon">Lexicon</option>
+</select>
+<br><br>
+<button onclick="testAPI()">▶ Test /api/analyze</button>
+<pre id="api-out">Hasil akan muncul di sini...</pre>
+
+<hr>
+<h3 style="color:#ffaa00">3. Inject ke sessionStorage lalu Redirect ke Analytics</h3>
+<p style="color:#ccc">Ini akan mengisi sessionStorage dengan hasil API test, lalu buka analytics.html</p>
+<button onclick="injectAndRedirect()">🚀 Test End-to-End → analytics.html</button>
+<pre id="inject-out">Status akan muncul di sini...</pre>
+
+<hr>
+<h3 style="color:#ffaa00">4. Checks</h3>
+<button onclick="runChecks()">✅ Run All Checks</button>
+<pre id="checks-out">...</pre>
+
+<script>
+  function checkSession() {
+    const out = document.getElementById('session-out');
+    const keys = ['nlpayy_analysis_results', 'nlpayy_job_config', 'nlpayy_role', 'nlpayy_user'];
+    let result = '';
+    keys.forEach(k => {
+      const val = sessionStorage.getItem(k);
+      if (val) {
+        try {
+          const parsed = JSON.parse(val);
+          const summary = Array.isArray(parsed) ? `Array[${parsed.length}]` : JSON.stringify(parsed).substring(0, 200);
+          result += `✅ ${k}: ${summary}\n`;
+        } catch {
+          result += `⚠️ ${k}: ${val.substring(0, 200)} (not JSON)\n`;
+        }
+      } else {
+        result += `❌ ${k}: (kosong)\n`;
+      }
+    });
+    out.textContent = result || 'sessionStorage kosong';
+  }
+
+  function clearSession() {
+    sessionStorage.clear();
+    document.getElementById('session-out').textContent = '✅ sessionStorage dibersihkan.';
+  }
+
+  async function testAPI() {
+    const out = document.getElementById('api-out');
+    out.textContent = '⏳ Mengirim request...';
+    const csvData = document.getElementById('csv-input').value;
+    const model = document.getElementById('model-select').value;
+    const apiUrl = window.location.port === '8000' ? '/api/analyze' : 'http://localhost:8000/api/analyze';
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ models: [model], csv_data: csvData, limit: 100 })
+      });
+      const json = await res.json();
+      if (json.results && json.results.length > 0) {
+        out.textContent = `✅ STATUS: ${json.status}\n✅ TOTAL: ${json.total_analyzed}\n✅ Models: ${json.models_used}\n\nSample hasil:\n`;
+        json.results.slice(0, 5).forEach((r, i) => {
+          out.textContent += `  #${i+1} [${r.category.toUpperCase()}] conf=${(r.confidence*100).toFixed(1)}% | ${r.raw_text.substring(0,60)}\n`;
+        });
+        out.textContent += `\n[Full JSON tersedia di console]`;
+        console.log('[NLPayy Debug] API Results:', json.results);
+        window._lastAPIResult = json.results;
+      } else {
+        out.textContent = `⚠️ Response OK tapi results kosong:\n${JSON.stringify(json, null, 2)}`;
+      }
+    } catch (err) {
+      out.textContent = `❌ ERROR: ${err.message}\n\nPastikan server jalan: py -3.11 run_server.py`;
+    }
+  }
+
+  async function injectAndRedirect() {
+    const out = document.getElementById('inject-out');
+    out.textContent = '⏳ Memanggil API...';
+    const csvData = document.getElementById('csv-input').value;
+    const model = document.getElementById('model-select').value;
+    const apiUrl = window.location.port === '8000' ? '/api/analyze' : 'http://localhost:8000/api/analyze';
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ models: [model], csv_data: csvData, limit: 100 })
+      });
+      const json = await res.json();
+      if (json.results && json.results.length > 0) {
+        sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(json.results));
+        sessionStorage.setItem('nlpayy_job_config', JSON.stringify({
+          selectedModels: [model],
+          source: 'csv',
+          isBenchmark: false,
+          timestamp: new Date().toISOString()
+        }));
+        sessionStorage.setItem('nlpayy_role', 'admin');
+        sessionStorage.setItem('nlpayy_user', 'Debug Admin');
+        out.textContent = `✅ Tersimpan ${json.results.length} hasil ke sessionStorage!\n⏳ Redirect ke analytics.html dalam 1 detik...`;
+        setTimeout(() => { window.location.href = 'analytics.html'; }, 1000);
+      } else {
+        out.textContent = `⚠️ API OK tapi results kosong. Lihat API test di atas.`;
+      }
+    } catch (err) {
+      out.textContent = `❌ ERROR: ${err.message}`;
+    }
+  }
+
+  async function runChecks() {
+    const out = document.getElementById('checks-out');
+    let result = '';
+    // Check API health
+    try {
+      const r = await fetch('/api/health');
+      const j = await r.json();
+      result += `✅ Backend: ONLINE (GPU: ${j.gpu_accelerator?.device || 'CPU'})\n`;
+    } catch { result += `❌ Backend: OFFLINE atau timeout\n`; }
+    // Check sample JSON
+    try {
+      const r2 = await fetch('/Dataset/sample_analysis_data.json');
+      const j2 = await r2.json();
+      result += `✅ Sample Data: Tersedia (${j2.length} items)\n`;
+    } catch { result += `❌ Sample Data: Tidak bisa diakses via /Dataset/\n`; }
+    // Check sessionStorage
+    const ss = sessionStorage.getItem('nlpayy_analysis_results');
+    if (ss) {
+      try { const p = JSON.parse(ss); result += `✅ sessionStorage: Ada ${p.length} items\n`; }
+      catch { result += `⚠️ sessionStorage: Ada tapi JSON invalid\n`; }
+    } else {
+      result += `⚠️ sessionStorage: Kosong (analytics.html akan pakai fallback sample)\n`;
+    }
+    out.textContent = result;
+  }
+
+  // Auto-run checks on load
+  window.onload = () => {
+    checkSession();
+    runChecks();
+  };
+</script>
+</body>
+</html>
+

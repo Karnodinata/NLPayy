@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_standard" name="shell-type" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700;800&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        body,
+        * {
+            image-rendering: pixelated;
+        }
+
+        .font-jetbrains {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .font-fira {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Retro Pixel Card Styling */
+        .pixel-card {
+            background-color: #E2D5BE;
+            border: 3px solid #3D261C;
+            box-shadow: 4px 4px 0px 0px #3D261C;
+        }
+
+        .pixel-card-sub {
+            background-color: #DDD0B8;
+            border: 2px solid #3D261C;
+            box-shadow: 3px 3px 0px 0px #3D261C;
+        }
+
+        .pixel-inner-box {
+            background-color: #FFFDF9;
+            border: 2px solid #3D261C;
+        }
+
+        /* BLOOP & SPRING MICRO-INTERACTIONS (No harsh shake, smooth tactical elasticity) */
+        @keyframes bloop-spring {
+            0% {
+                transform: scale(1);
+            }
+
+            35% {
+                transform: scale(0.94);
+            }
+
+            70% {
+                transform: scale(1.025);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pixel-bloop {
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                color 0.15s ease;
+        }
+
+        .pixel-bloop:active {
+            transform: scale(0.96) translate(1px, 1px);
+        }
+
+        /* Button Styles with Tactile Bloop & Color Shifts */
+        .pixel-btn-primary {
+            background-color: #204e2b;
+            color: #FFFDF9;
+            border: 2px solid #1C3918;
+            box-shadow: 3px 3px 0px 0px #1C3918;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .pixel-btn-primary:hover {
+            background-color: #2a683a;
+            box-shadow: 4px 4px 0px 0px #1C3918;
+            transform: translate(-1px, -1px);
+        }
+
+        .pixel-btn-primary:active {
+            background-color: #16381f;
+            box-shadow: 1px 1px 0px 0px #1C3918;
+            transform: scale(0.97) translate(2px, 2px);
+        }
+
+        .pixel-btn-amber {
+            background-color: #D99B26;
+            color: #2B2118;
+            border: 2px solid #3D261C;
+            box-shadow: 3px 3px 0px 0px #3D261C;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .pixel-btn-amber:hover {
+            background-color: #eab13b;
+            box-shadow: 4px 4px 0px 0px #3D261C;
+            transform: translate(-1px, -1px);
+        }
+
+        .pixel-btn-amber:active {
+            background-color: #b57a15;
+            box-shadow: 1px 1px 0px 0px #3D261C;
+            transform: scale(0.97) translate(2px, 2px);
+        }
+
+        .pixel-btn-secondary {
+            background-color: #8C5835;
+            color: #FFFDF9;
+            border: 2px solid #3D261C;
+            box-shadow: 3px 3px 0px 0px #3D261C;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .pixel-btn-secondary:hover {
+            background-color: #a46942;
+            box-shadow: 4px 4px 0px 0px #3D261C;
+            transform: translate(-1px, -1px);
+        }
+
+        .pixel-btn-secondary:active {
+            background-color: #6e4123;
+            box-shadow: 1px 1px 0px 0px #3D261C;
+            transform: scale(0.97) translate(2px, 2px);
+        }
+
+        /* Interactive Model Cards Bloop & Highlight */
+        .model-card-item {
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.2s ease,
+                border-color 0.2s ease,
+                background-color 0.2s ease;
+        }
+
+        .model-card-item:hover {
+            border-color: #204e2b;
+            transform: translateY(-2px);
+            box-shadow: 4px 5px 0px 0px #3D261C;
+        }
+
+        .model-card-item:active {
+            transform: scale(0.97) translateY(1px);
+            box-shadow: 1px 1px 0px 0px #3D261C;
+            background-color: #F8F3E5;
+        }
+
+        .model-card-item.selected-card {
+            background-color: #FAF5EA;
+            border-color: #204e2b;
+        }
+
+        /* Preprocessing Perk Toggle Cards */
+        .perk-card {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.2s ease,
+                border-color 0.2s ease;
+        }
+
+        .perk-card:hover {
+            background-color: #F9F5EA;
+        }
+
+        .perk-card:active {
+            transform: scale(0.985);
+            background-color: #EDE4D0;
+        }
+
+        /* Custom Color Flash Indicator for Live Crawl */
+        @keyframes color-pulse {
+
+            0%,
+            100% {
+                background-color: #204e2b;
+            }
+
+            50% {
+                background-color: #388e4c;
+            }
+        }
+
+        .pulse-emerald {
+            animation: color-pulse 2s infinite ease-in-out;
+        }
+
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #8C5835;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #DDD0B8;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#204e2b",
+                        "secondary": "#a23e18",
+                        "parchment": "#F3EEDD",
+                        "card-tan": "#E2D5BE",
+                        "card-tan-dark": "#DDD0B8",
+                        "ink": "#2B2118",
+                        "border-dark": "#3D261C"
+                    },
+                    fontFamily: {
+                        "jetbrains": ["JetBrains Mono", "monospace"],
+                        "fira": ["Fira Code", "monospace"]
+                    }
+                }
+            }
+        }</script>
+</head>
+
+<body
+    class="bg-[#F3EEDD] font-jetbrains text-[#2B2118] antialiased min-h-screen flex flex-col justify-between selection:bg-[#204e2b] selection:text-[#FFFDF9]">
+    <header
+        class="fixed top-0 left-0 right-0 z-50 bg-[#E2D5BE] border-b-[3px] border-[#3D261C] shadow-[0_3px_0px_0px_#3D261C]">
+        <div class="h-16 max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 shrink-0"><img alt="NLPayy Emblem"
+                    class="h-8 w-auto object-contain border-2 border-[#3D261C] p-0.5 bg-[#FFFDF9] shadow-[2px_2px_0px_#3D261C]"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZdI0-4KgSDOJbQo49W1r3hrvey4wUxUFfxYBlU2CoUUt-AB-xECFWZjzjsux1jMHKcJ3vUyLCKHAjs0AOL-qGn9PzqAsp6rFo0hkUhJkhLLihLsUidnJS97NhoWOyDo_pcc4PRXOR9-w9ngmQZQEAII4HmQwN8TN2myHlttx--wDoQ9JwgKOiygICmbOCahKXISXXtTQnwjx1O_5_N6unBQVbOIyY38RY5L4SYs4lC6nfZAIstaB9sw" />
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-2"><span
+                            class="font-jetbrains text-[15px] font-extrabold tracking-tight text-[#204e2b]">NLPayy</span><span
+                            class="px-1.5 py-0.2 bg-[#D99B26] text-[#2B2118] font-jetbrains text-[9px] uppercase border border-[#3D261C] font-extrabold shadow-[1px_1px_0px_#3D261C]">FASTAPI
+                            ENGINE</span></div><span
+                        class="hidden md:inline text-[#5C3D2E] font-jetbrains text-[10px] font-semibold">Klasifikasi
+                        Sentimen &amp; Intent Komentar</span>
+                </div>
+            </div><!-- Navigation Bar -->
+            <nav
+                class="hidden md:flex items-center gap-1.5 p-1 bg-[#DDD0B8] border-2 border-[#3D261C] shadow-[2px_2px_0px_#3D261C]">
+                <a class="px-3 py-1.5 bg-[#204e2b] text-[#FFFDF9] font-jetbrains text-[11px] font-bold border border-[#1C3918] shadow-[1px_1px_0px_#1C3918] flex items-center gap-1.5 pixel-bloop active:scale-95"
+                    data-path="data-ingestion-config" href="ingestion.html"><span
+                        class="material-symbols-outlined text-[15px]">input</span> [1] INGESTION</a><a
+                    class="px-3 py-1.5 text-[#3D261C] hover:bg-[#FFFDF9] font-jetbrains text-[11px] font-bold border border-transparent hover:border-[#3D261C] transition-all flex items-center gap-1.5 pixel-bloop active:scale-95"
+                    data-path="analytics-dashboard-report" href="analytics.html"><span
+                        class="material-symbols-outlined text-[15px]">analytics</span> [2] ANALYTICS</a><a
+                    class="px-3 py-1.5 text-[#3D261C] hover:bg-[#FFFDF9] font-jetbrains text-[11px] font-bold border border-transparent hover:border-[#3D261C] transition-all flex items-center gap-1.5 pixel-bloop active:scale-95"
+                    data-path="panel-admin" href="admin.html"><span
+                        class="material-symbols-outlined text-[15px]">shield</span>
+                    [3] ADMIN (HITL)</a>
+            </nav><!-- Technical Status & Formal Roles -->
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="hidden xl:flex items-center gap-2 font-fira text-[10px]"><span
+                        class="flex items-center gap-1.5 bg-[#FFFDF9] px-2 py-1 border border-[#3D261C] font-bold text-[#204e2b] shadow-[1px_1px_0px_#3D261C]"><span
+                            class="w-2 h-2 bg-[#204e2b] inline-block pulse-emerald"></span>FASTAPI: ONLINE</span><span
+                        class="bg-[#FFFDF9] px-2 py-1 border border-[#3D261C] text-[#5C3D2E] shadow-[1px_1px_0px_#3D261C]">WORKER:
+                        4</span><span
+                        class="bg-[#FFFDF9] px-2 py-1 border border-[#3D261C] text-[#8C5835] font-semibold shadow-[1px_1px_0px_#3D261C]">HOT
+                        RELOAD</span></div>
+                <div id="userRoleBadge"
+                    class="flex items-center px-3 py-1.5 bg-[#8C5835] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]">
+                    <span class="material-symbols-outlined text-[15px] mr-1.5">verified_user</span>
+                    <span id="roleText">ROLES: ADMIN ANALYST</span>
+                </div>
+                <a href="login.html" id="btnLogout" title="Ganti Sesi Peran / Logout"
+                    class="flex items-center px-2.5 py-1.5 bg-[#FFFDF9] hover:bg-[#FAF5EA] text-[#3D261C] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-bold shadow-[2px_2px_0px_#3D261C] pixel-bloop active:scale-95 no-underline">
+                    <span class="material-symbols-outlined text-[15px] mr-1 text-[#8C5835]">logout</span> KELUAR
+                </a>
+            </div>
+        </div>
+    </header>
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-20 flex-1 pb-8">
+        <div class="flex flex-col w-full gap-5">
+            <!-- Top Title Banner -->
+            <section class="w-full pixel-card p-4 sm:p-5 relative overflow-hidden">
+                <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 relative z-10">
+                    <div class="flex items-start gap-4 max-w-3xl">
+                        <div
+                            class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 bg-[#204e2b] border-[3px] border-[#3D261C] flex items-center justify-center shadow-[3px_3px_0px_0px_#3D261C]">
+                            <span
+                                class="material-symbols-outlined text-[#FFFDF9] text-[30px] sm:text-[34px]">terminal</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-center gap-2 flex-wrap"><span
+                                    class="px-2 py-0.5 bg-[#D99B26] text-[#2B2118] font-jetbrains text-[10px] font-extrabold border border-[#3D261C] shadow-[1.5px_1.5px_0px_#3D261C]">★
+                                    TA MITRA IVOSIGHTS • DECOUPLED FASTAPI REST API</span><span
+                                    class="font-fira text-[10px] text-[#204e2b] bg-[#FFFDF9] px-2 py-0.5 border border-[#3D261C] flex items-center gap-1.5 font-bold shadow-[1px_1px_0px_#3D261C]"><span
+                                        class="w-2 h-2 bg-[#204e2b] inline-block animate-pulse"></span> PIPELINE
+                                    AKTIF</span></div>
+                            <h1
+                                class="font-jetbrains text-[17px] sm:text-[20px] font-extrabold text-[#2B2118] tracking-tight leading-snug">
+                                INGESTI DATA &amp; KONFIGURASI MODEL</h1>
+                            <p class="font-jetbrains text-[11px] sm:text-[12px] text-[#5C3D2E] leading-relaxed">Pipeline
+                                Pra-Pemrosesan Korpus &amp; Pemilihan Algoritma Inferensi (FastAPI AI Engine). Siap
+                                mengeksekusi multi-model benchmark.</p>
+                        </div>
+                    </div>
+                    <div
+                        class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 w-full lg:w-auto shrink-0 font-jetbrains text-[11px]">
+                        <div
+                            class="bg-[#DDD0B8] px-3 py-1.5 border-2 border-[#3D261C] flex items-center justify-between gap-4 shadow-[2px_2px_0px_#3D261C]">
+                            <span class="text-[#5C3D2E] font-bold flex items-center gap-1.5"><span
+                                    class="material-symbols-outlined text-[15px] text-[#204e2b]">dataset</span> KORPUS
+                                AKTIF</span><span class="font-fira font-bold text-[#204e2b] text-[12px]"
+                                id="header-corpus-badge">71.376
+                                BARIS KORPUS</span>
+                        </div>
+                        <div
+                            class="bg-[#DDD0B8] px-3 py-1.5 border-2 border-[#3D261C] flex items-center justify-between gap-4 shadow-[2px_2px_0px_#3D261C]">
+                            <span class="text-[#5C3D2E] font-bold flex items-center gap-1.5"><span
+                                    class="material-symbols-outlined text-[15px] text-[#8C5835]">translate</span> TARGET
+                                BAHASA</span><span class="font-fira font-bold text-[#2B2118] text-[12px]">ID
+                                (SLANG/JAKSEL)</span>
+                        </div>
+                        <div
+                            class="bg-[#DDD0B8] px-3 py-1.5 border-2 border-[#3D261C] flex items-center justify-between gap-4 shadow-[2px_2px_0px_#3D261C]">
+                            <span class="text-[#5C3D2E] font-bold flex items-center gap-1.5"><span
+                                    class="material-symbols-outlined text-[15px] text-[#204e2b]">memory</span> RUNTIME
+                                ENGINE</span><span class="font-fira font-bold text-[#204e2b] text-[12px]">FastAPI +
+                                PyTorch</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- Two Main Layout Columns with Equal Height & Proportional Balance -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <!-- Left Hand Column: Ingestion Methods (7 Cols) -->
+                <div class="lg:col-span-7 flex flex-col h-full">
+                    <div class="pixel-card p-4 sm:p-5 flex flex-col justify-between flex-1 gap-4">
+                        <div class="flex flex-col gap-4">
+                            <div class="flex items-center justify-between border-b-2 border-[#3D261C] pb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span
+                                        class="w-3.5 h-3.5 bg-[#8C5835] border border-[#3D261C] shadow-[1px_1px_0px_#3D261C]"></span>
+                                    <span class="font-jetbrains text-[13px] font-extrabold text-[#2B2118]">METODE
+                                        INGESTI DATA (UC-01 / FR-01 &amp; FR-02)</span>
+                                </div>
+                                <span
+                                    class="font-fira text-[10px] bg-[#D99B26] text-[#2B2118] border border-[#3D261C] px-2 py-0.5 font-bold shadow-[1px_1px_0px_#3D261C]">FR-01
+                                    / FR-02</span>
+                            </div>
+                            <!-- Mode Selector Tabs (Bloop & Smooth Active Color Shift) -->
+                            <div class="flex items-center gap-2 bg-[#DDD0B8] p-1.5 border-2 border-[#3D261C]">
+                                <button
+                                    class="flex-1 py-1.5 px-3 font-jetbrains text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#1C3918] shadow-[2px_2px_0px_#1C3918] transition-all pixel-bloop active:scale-95"
+                                    id="tab-scrape-btn" onclick="switchIngestionTab('scrape')">
+                                    <span class="material-symbols-outlined text-[16px]">smart_display</span> [ URL
+                                    SCRAPING YOUTUBE ]
+                                </button>
+                                <button
+                                    class="flex-1 py-1.5 px-3 font-jetbrains text-[11px] font-bold flex items-center justify-center gap-1.5 text-[#5C3D2E] hover:bg-[#FFFDF9] border-2 border-transparent hover:border-[#3D261C] transition-all pixel-bloop active:scale-95"
+                                    id="tab-csv-btn" onclick="switchIngestionTab('csv')">
+                                    <span class="material-symbols-outlined text-[16px]">upload_file</span> [ BATCH
+                                    UPLOAD CSV ]
+                                </button>
+                            </div>
+                            <!-- Tab 1 Content: YouTube Scraping -->
+                            <div class="flex flex-col gap-3.5" id="panel-scrape">
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="font-jetbrains text-[11px] text-[#2B2118] flex items-center justify-between font-bold">
+                                        <span>&gt; TARGET URL VIDEO YOUTUBE</span>
+                                        <span class="text-[#ba1a1a] font-fira text-[10px] font-bold">[YOUTUBE LIVE
+                                            CRAWLER]</span>
+                                    </label>
+                                    <div class="relative flex items-center">
+                                        <span
+                                            class="material-symbols-outlined absolute left-3 text-[#ba1a1a] text-[18px]">smart_display</span>
+                                        <input
+                                            class="w-full pl-9 pr-3 py-2 bg-[#FFFDF9] border-2 border-[#3D261C] font-fira text-[12px] text-[#2B2118] focus:outline-none focus:ring-1 focus:ring-[#204e2b] shadow-[inset_2px_2px_0px_rgba(61,38,28,0.1)] transition-colors focus:bg-[#FEFCF7]"
+                                            id="post-url-input" type="text" value=""
+                                            placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..." />
+                                    </div>
+                                    <span class="font-jetbrains text-[9.5px] text-[#5C3D2E]">
+                                        *Target: Video YouTube publik • Komentar publik riil ditarik langsung tanpa
+                                        batasan login atau cookie.
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div class="flex flex-col gap-1">
+                                        <label class="font-jetbrains text-[10px] text-[#5C3D2E] font-bold">&gt; KUOTA
+                                            DATA (LIMIT)</label>
+                                        <select
+                                            class="w-full px-3 py-2 bg-[#FFFDF9] border-2 border-[#3D261C] font-fira text-[11px] text-[#2B2118] font-bold shadow-[2px_2px_0px_#3D261C] focus:outline-none cursor-pointer"
+                                            id="scrape-limit-select">
+                                            <option value="100">100 Komentar</option>
+                                            <option selected="" value="500">500 Komentar</option>
+                                            <option value="1000">1.000 Komentar</option>
+                                            <option value="0">Seluruh Komentar (Maks. Tersedia)</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex flex-col gap-1">
+                                        <label class="font-jetbrains text-[10px] text-[#5C3D2E] font-bold">&gt; URUTKAN
+                                            KOMENTAR</label>
+                                        <select
+                                            class="w-full px-3 py-2 bg-[#FFFDF9] border-2 border-[#3D261C] font-fira text-[11px] text-[#2B2118] font-bold shadow-[2px_2px_0px_#3D261C] focus:outline-none cursor-pointer"
+                                            id="scrape-sort-select">
+                                            <option selected="" value="top">Teratas (Unggulan / Top)</option>
+                                            <option value="newest">Terbaru (Newest First)</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex flex-col gap-1 justify-end">
+                                        <label
+                                            class="flex items-center gap-2 p-2 bg-[#DDD0B8] border-2 border-[#3D261C] cursor-pointer select-none shadow-[2px_2px_0px_#3D261C] hover:bg-[#FFFDF9] transition-colors pixel-bloop active:scale-98">
+                                            <input checked="" class="w-4 h-4 accent-[#204e2b] shrink-0 cursor-pointer"
+                                                id="verified-filter" type="checkbox" />
+                                            <span class="font-jetbrains text-[10px] text-[#2B2118] font-bold">ANTI-BOT
+                                                FILTER</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#3D261C]/30">
+                                    <div
+                                        class="flex items-center gap-2 font-fira text-[10px] text-[#204e2b] bg-[#FFFDF9] px-2.5 py-1.5 border border-[#3D261C] font-bold shadow-[1px_1px_0px_#3D261C]">
+                                        <span class="w-2 h-2 bg-[#204e2b] pulse-emerald"></span>
+                                        <span id="pipeline-status">ENDPOINT /api/scrape : SIAP</span>
+                                    </div>
+                                    <button
+                                        class="pixel-btn-secondary px-4 py-2 font-jetbrains text-[11px] font-bold flex items-center gap-2 pixel-bloop active:scale-95"
+                                        id="trigger-scrape-btn" onclick="simulateScrapeAction()">
+                                        <span class="material-symbols-outlined text-[17px]">download</span> EKSEKUSI
+                                        PENARIKAN (SCRAPE)
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Tab 2 Content: CSV Batch Upload & Template Download -->
+                            <div class="hidden flex-col gap-3" id="panel-csv">
+                                <!-- Clickable Template Download Banner -->
+                                <div
+                                    class="bg-[#FFFDF9] border-2 border-[#3D261C] p-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[2px_2px_0px_#3D261C]">
+                                    <div class="flex items-center gap-2.5">
+                                        <span
+                                            class="material-symbols-outlined text-[24px] text-[#204e2b]">table_chart</span>
+                                        <div class="flex flex-col">
+                                            <span
+                                                class="font-jetbrains text-[11px] font-extrabold text-[#2B2118]">DATASET
+                                                ACUAN GOLD STANDARD (2.000 DATA)</span>
+                                            <span class="font-fira text-[10px] text-[#5C3D2E]">Kolom: [komentar_raw,
+                                                komentar_bersih, kategori_komentar] • Acuan Benchmark 4 Model NLP</span>
+                                        </div>
+                                    </div>
+                                    <a href="/api/dataset/download" download="gold_standard_testset_2000.csv"
+                                        class="pixel-btn-amber px-3.5 py-1.5 font-jetbrains text-[10px] font-extrabold flex items-center gap-1.5 shrink-0 pixel-bloop active:scale-95 no-underline shadow-[2px_2px_0px_#3D261C]">
+                                        <span class="material-symbols-outlined text-[15px]">download</span> UNDUH GOLD CSV
+                                        (2.000 BARIS)
+                                    </a>
+                                </div>
+                                <!-- Interactive Upload Dropzone -->
+                                <div class="p-4 bg-[#FFFDF9] border-2 border-dashed border-[#3D261C] flex flex-col items-center justify-center text-center gap-2 cursor-pointer hover:bg-[#FAF6EE] transition-all shadow-[2px_2px_0px_#3D261C] group pixel-bloop active:scale-98"
+                                    onclick="document.getElementById('file-upload-input').click()">
+                                    <input accept=".csv,.tsv" class="hidden" id="file-upload-input"
+                                        onchange="handleFileSelect(this)" type="file" />
+                                    <div
+                                        class="w-10 h-10 bg-[#DDD0B8] border-2 border-[#3D261C] flex items-center justify-center group-hover:bg-[#cde5ff] transition-colors shadow-[1px_1px_0px_#3D261C]">
+                                        <span
+                                            class="material-symbols-outlined text-[24px] text-[#204e2b]">cloud_upload</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="font-jetbrains text-[12px] font-extrabold text-[#2B2118]"
+                                            id="dropzone-text">TARIK &amp; LEPAS BERKAS CSV KE SINI</span>
+                                        <span class="font-fira text-[10px] text-[#5C3D2E]">Mendukung file .CSV / .TSV
+                                            (Maksimal 25MB)</span>
+                                    </div>
+                                    <span
+                                        class="pixel-btn-primary px-3 py-1 font-jetbrains text-[10px] font-bold flex items-center gap-1 pointer-events-none">
+                                        <span class="material-symbols-outlined text-[14px]">folder_open</span> [ PILIH
+                                        BERKAS ]
+                                    </span>
+                                </div>
+                                <!-- Column Mapping Preview -->
+                                <div
+                                    class="bg-[#DDD0B8] border-2 border-[#3D261C] p-2.5 flex flex-col gap-1.5 shadow-[2px_2px_0px_#3D261C]">
+                                    <div class="flex items-center justify-between border-b border-[#3D261C]/30 pb-1">
+                                        <span
+                                            class="font-jetbrains text-[10px] font-bold text-[#2B2118] flex items-center gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[14px] text-[#204e2b]">schema</span>
+                                            SCHEMA PREVIEW
+                                        </span>
+                                        <span
+                                            class="font-fira text-[9px] bg-[#FFFDF9] px-1.5 py-0.2 border border-[#3D261C] font-bold text-[#204e2b]">AUTO-DETECTED</span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-2 font-fira text-[10px]">
+                                        <div class="bg-[#FFFDF9] p-1.5 border border-[#3D261C]">
+                                            <span class="text-[#5C3D2E] block text-[8.5px]">KOMENTAR:</span>
+                                            <span class="font-bold text-[#204e2b]">full_text</span>
+                                        </div>
+                                        <div class="bg-[#FFFDF9] p-1.5 border border-[#3D261C]">
+                                            <span class="text-[#5C3D2E] block text-[8.5px]">USERNAME:</span>
+                                            <span class="font-bold text-[#2B2118]">username</span>
+                                        </div>
+                                        <div class="bg-[#FFFDF9] p-1.5 border border-[#3D261C]">
+                                            <span class="text-[#5C3D2E] block text-[8.5px]">TIMESTAMP:</span>
+                                            <span class="font-bold text-[#2B2118]">created_at</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Data Preview Box (Balanced Height Alignment) -->
+                        <div class="pixel-card-sub p-3 flex flex-col gap-2 mt-auto">
+                            <div class="flex items-center justify-between border-b border-[#3D261C]/40 pb-1.5">
+                                <span
+                                    class="font-jetbrains text-[11px] text-[#204e2b] font-extrabold flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined text-[15px]">dataset</span> DATA PREVIEW
+                                    (KORPUS TERMUAT: 4 SAMPEL)
+                                </span>
+                                <span
+                                    class="font-fira text-[9px] bg-[#FFFDF9] px-2 py-0.5 border border-[#3D261C] text-[#5C3D2E] font-bold">UTF-8
+                                    VERIFIED</span>
+                            </div>
+                            <!-- Preview items list -->
+                            <div class="flex flex-col gap-2 max-h-[175px] overflow-y-auto pr-1">
+                                <!-- Row 1 -->
+                                <div
+                                    class="pixel-inner-box p-2 text-left flex flex-col gap-1 shadow-[1.5px_1.5px_0px_#3D261C]">
+                                    <div class="flex items-center justify-between font-jetbrains text-[9.5px]">
+                                        <span class="font-bold text-[#204e2b]">@warga_santuy88</span>
+                                        <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">LANG:
+                                                id</span>
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">TOKEN:
+                                                14</span>
+                                            <span class="text-[#5C3D2E]">#9389</span>
+                                        </div>
+                                    </div>
+                                    <p class="font-fira text-[10.5px] text-[#2B2118] leading-tight">"Keren banget
+                                        kebijakan harga beras melambung tinggi gini pas rakyat lagi pusing, mantap bgt
+                                        👍"</p>
+                                    <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#fe8357] text-[#390c00] font-jetbrains border border-[#3D261C] font-bold">SARKASME
+                                            POSITIF-NEGATIF</span>
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#2B2118] border border-[#3D261C]">Slang:
+                                            'bgt', 'gini'</span>
+                                    </div>
+                                </div>
+                                <!-- Row 2 -->
+                                <div
+                                    class="pixel-inner-box p-2 text-left flex flex-col gap-1 shadow-[1.5px_1.5px_0px_#3D261C]">
+                                    <div class="flex items-center justify-between font-jetbrains text-[9.5px]">
+                                        <span class="font-bold text-[#ba1a1a]">@budi_hartono_real</span>
+                                        <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">LANG:
+                                                id</span>
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">TOKEN:
+                                                12</span>
+                                            <span class="text-[#5C3D2E]">#9388</span>
+                                        </div>
+                                    </div>
+                                    <p class="font-fira text-[10.5px] text-[#2B2118] leading-tight">"Jalanan rusak
+                                        parahhh banjir mulu gak ada tindakan sama sekali tolong dong dicek!!"</p>
+                                    <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#ffdad6] text-[#93000a] font-jetbrains border border-[#3D261C] font-bold">KELUHAN
+                                            PUBLIK</span>
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#2B2118] border border-[#3D261C]">Elongasi:
+                                            'parahhh'</span>
+                                    </div>
+                                </div>
+                                <!-- Row 3 -->
+                                <div
+                                    class="pixel-inner-box p-2 text-left flex flex-col gap-1 shadow-[1.5px_1.5px_0px_#3D261C]">
+                                    <div class="flex items-center justify-between font-jetbrains text-[9.5px]">
+                                        <span class="font-bold text-[#004871]">@amelia_putri_jkt</span>
+                                        <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">LANG:
+                                                id</span>
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">TOKEN:
+                                                13</span>
+                                            <span class="text-[#5C3D2E]">#9387</span>
+                                        </div>
+                                    </div>
+                                    <p class="font-fira text-[10.5px] text-[#2B2118] leading-tight">"Min jadwal tiket
+                                        presale konser besok dibuka jam berapa ya? Beli di web mana?"</p>
+                                    <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#cde5ff] text-[#001d32] font-jetbrains border border-[#3D261C] font-bold">INKUIRI
+                                            INFORMASI</span>
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#2B2118] border border-[#3D261C]">Klausa:
+                                            'berapa', 'mana'</span>
+                                    </div>
+                                </div>
+                                <!-- Row 4 -->
+                                <div
+                                    class="pixel-inner-box p-2 text-left flex flex-col gap-1 shadow-[1.5px_1.5px_0px_#3D261C]">
+                                    <div class="flex items-center justify-between font-jetbrains text-[9.5px]">
+                                        <span class="font-bold text-[#204e2b]">@dimas_saputra21</span>
+                                        <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">LANG:
+                                                id</span>
+                                            <span
+                                                class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">TOKEN:
+                                                9</span>
+                                            <span class="text-[#5C3D2E]">#9386</span>
+                                        </div>
+                                    </div>
+                                    <p class="font-fira text-[10.5px] text-[#2B2118] leading-tight">"Pelayanan cepat
+                                        bgt, mantap admin ramah dan solutif pol terimakasih!"</p>
+                                    <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#bcefc0] text-[#00210a] font-jetbrains border border-[#3D261C] font-bold">APRESIASI
+                                            / PUJIAN</span>
+                                        <span
+                                            class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#2B2118] border border-[#3D261C]">Booster:
+                                            'pol', 'bgt'</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Right Hand Column: Pipeline Pra-Pemrosesan & Perk (FR-04) (5 Cols - Symmetrical Height) -->
+                <div class="lg:col-span-5 flex flex-col h-full">
+                    <div class="pixel-card p-4 sm:p-5 flex flex-col justify-between flex-1 gap-4">
+                        <div class="flex flex-col gap-3">
+                            <div class="flex items-center justify-between border-b-2 border-[#3D261C] pb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span
+                                        class="w-3.5 h-3.5 bg-[#204e2b] border border-[#3D261C] shadow-[1px_1px_0px_#3D261C]"></span>
+                                    <span class="font-jetbrains text-[13px] font-extrabold text-[#2B2118]">PIPELINE
+                                        PRA-PEMROSESAN &amp; PERK (FR-04)</span>
+                                </div>
+                                <span
+                                    class="font-fira text-[10px] bg-[#D99B26] text-[#2B2118] border border-[#3D261C] px-2 py-0.5 font-bold shadow-[1px_1px_0px_#3D261C]">FR-04</span>
+                            </div>
+                            <div
+                                class="flex items-center justify-between bg-[#DDD0B8] p-2 border-2 border-[#3D261C] shadow-[2px_2px_0px_#3D261C]">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-[17px] text-[#204e2b]">inventory</span>
+                                    <span class="font-jetbrains text-[10.5px] font-bold text-[#2B2118]">STATUS KORPUS
+                                        PREPROCESSED:</span>
+                                </div>
+                                <span id="status-corpus-badge"
+                                    class="font-fira text-[10.5px] font-bold bg-[#8C5835] text-[#FFFDF9] px-2 py-0.5 border border-[#3D261C]">0
+                                    BARIS (MENUNGGU INGESTI)</span>
+                            </div>
+                            <p class="font-jetbrains text-[11px] text-[#5C3D2E] leading-relaxed">
+                                Aktifkan modul normalisasi morfologi teks slang Indonesia, eliminasi repetisi fonemik,
+                                dan identifikasi pergeseran polaritas leksikal.
+                            </p>
+                            <!-- 4 Preprocessing Toggle Perk Modules with Bloop & Tactile Feedback -->
+                            <div class="flex flex-col gap-2">
+                                <!-- Toggle 1 -->
+                                <label
+                                    class="perk-card flex items-start gap-2.5 p-2.5 bg-[#FFFDF9] border-2 border-[#3D261C] cursor-pointer shadow-[2px_2px_0px_#3D261C] select-none">
+                                    <input checked="" class="mt-0.5 w-4 h-4 accent-[#204e2b] shrink-0 cursor-pointer"
+                                        type="checkbox" />
+                                    <div class="flex flex-col flex-1">
+                                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                                            <span
+                                                class="font-jetbrains text-[10.5px] text-[#2B2118] font-extrabold">NORMALISASI
+                                                SLANG (SLANG_MAP)</span>
+                                            <span
+                                                class="font-fira text-[8.5px] bg-[#DDD0B8] px-1.5 py-0.2 border border-[#3D261C] text-[#204e2b] font-bold">1.420
+                                                TOKEN</span>
+                                        </div>
+                                        <span
+                                            class="font-fira text-[10px] text-[#5C3D2E] mt-0.5 leading-tight">Memetakan
+                                            slang ke KBBI: 'bgt'-&gt;'banget', 'yg'-&gt;'yang', 'gk'-&gt;'tidak',
+                                            'klo'-&gt;'kalau'.</span>
+                                    </div>
+                                </label>
+                                <!-- Toggle 2 -->
+                                <label
+                                    class="perk-card flex items-start gap-2.5 p-2.5 bg-[#FFFDF9] border-2 border-[#3D261C] cursor-pointer shadow-[2px_2px_0px_#3D261C] select-none">
+                                    <input checked="" class="mt-0.5 w-4 h-4 accent-[#204e2b] shrink-0 cursor-pointer"
+                                        type="checkbox" />
+                                    <div class="flex flex-col flex-1">
+                                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                                            <span
+                                                class="font-jetbrains text-[10.5px] text-[#2B2118] font-extrabold">REDUKSI
+                                                HURUF BERULANG (ELONGASI)</span>
+                                            <span
+                                                class="font-fira text-[8.5px] bg-[#DDD0B8] px-1.5 py-0.2 border border-[#3D261C] text-[#8C5835] font-bold">REGEX
+                                                \1{2,}</span>
+                                        </div>
+                                        <span class="font-fira text-[10px] text-[#5C3D2E] mt-0.5 leading-tight">Kompres
+                                            repetisi karakter fonetik: 'paraaahhh' -&gt; 'parah', 'bangeeeet' -&gt;
+                                            'banget'.</span>
+                                    </div>
+                                </label>
+                                <!-- Toggle 3 -->
+                                <label
+                                    class="perk-card flex items-start gap-2.5 p-2.5 bg-[#FFFDF9] border-2 border-[#3D261C] cursor-pointer shadow-[2px_2px_0px_#3D261C] select-none">
+                                    <input checked="" class="mt-0.5 w-4 h-4 accent-[#204e2b] shrink-0 cursor-pointer"
+                                        type="checkbox" />
+                                    <div class="flex flex-col flex-1">
+                                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                                            <span
+                                                class="font-jetbrains text-[10.5px] text-[#2B2118] font-extrabold">VALENCE
+                                                SHIFTERS (NEGASI &amp; BOOSTER)</span>
+                                            <span
+                                                class="font-fira text-[8.5px] bg-[#DDD0B8] px-1.5 py-0.2 border border-[#3D261C] text-[#004871] font-bold">WINDOW
+                                                N=3</span>
+                                        </div>
+                                        <span
+                                            class="font-fira text-[10px] text-[#5C3D2E] mt-0.5 leading-tight">Mendeteksi
+                                            'tidak bagus' (-1), 'sangat mantap' (+1.5), dan pembobot kontras
+                                            'tapi/namun'.</span>
+                                    </div>
+                                </label>
+                                <!-- Toggle 4 -->
+                                <label
+                                    class="perk-card flex items-start gap-2.5 p-2.5 bg-[#FFFDF9] border-2 border-[#3D261C] cursor-pointer shadow-[2px_2px_0px_#3D261C] select-none">
+                                    <input checked="" class="mt-0.5 w-4 h-4 accent-[#204e2b] shrink-0 cursor-pointer"
+                                        type="checkbox" />
+                                    <div class="flex flex-col flex-1">
+                                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                                            <span
+                                                class="font-jetbrains text-[10.5px] text-[#2B2118] font-extrabold">DETEKSI
+                                                INVERSI SARKASME</span>
+                                            <span
+                                                class="font-fira text-[8.5px] bg-[#DDD0B8] px-1.5 py-0.2 border border-[#3D261C] text-[#a23e18] font-bold">HYBRID
+                                                RULE</span>
+                                        </div>
+                                        <span class="font-fira text-[10px] text-[#5C3D2E] mt-0.5 leading-tight">Membalik
+                                            valensi sentimen saat frasa pujian hiperbolik beriringan dengan topik
+                                            kritik.</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        <!-- Metadata Execution Badge -->
+                        <div
+                            class="p-2.5 bg-[#DDD0B8] border-2 border-[#3D261C] flex items-center justify-between font-fira text-[10px] text-[#2B2118] shadow-[1.5px_1.5px_0px_#3D261C] mt-2">
+                            <span>LATENCY NORMALISASI: <strong>1.4ms / 100 Teks</strong></span>
+                            <span class="text-[#204e2b] font-bold flex items-center gap-1"><span
+                                    class="w-1.5 h-1.5 bg-[#204e2b] rounded-full inline-block"></span> READY TO
+                                VECTORIZE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Bottom Section: Pemilihan Model Algoritma (UC-02 / FR-03) -->
+            <section class="flex flex-col gap-4">
+                <div class="pixel-card p-4 sm:p-5 flex flex-col gap-4">
+                    <div
+                        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b-2 border-[#3D261C] pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-3.5 h-3.5 bg-[#004871] border border-[#3D261C] shadow-[1px_1px_0px_#3D261C]"></span>
+                            <span class="font-jetbrains text-[13px] font-extrabold text-[#2B2118]">PEMILIHAN MODEL
+                                ALGORITMA INFERENSI (UC-02 / FR-03)</span>
+                        </div>
+                        <!-- Benchmark Mode Switcher with Bloop Feedback -->
+                        <div class="flex items-center gap-1 p-1 bg-[#DDD0B8] border-2 border-[#3D261C]">
+                            <button
+                                class="py-1 px-3 font-jetbrains text-[10px] text-[#5C3D2E] hover:bg-[#FFFDF9] font-bold border border-transparent transition-all pixel-bloop active:scale-95"
+                                id="mode-single-btn" onclick="setBenchmarkMode(false)">
+                                [ Single Model ]
+                            </button>
+                            <button
+                                class="py-1 px-3 font-jetbrains text-[10px] bg-[#204e2b] text-[#FFFDF9] font-bold border border-[#1C3918] shadow-[1px_1px_0px_#1C3918] transition-all flex items-center gap-1 pixel-bloop active:scale-95"
+                                id="mode-benchmark-btn" onclick="setBenchmarkMode(true)">
+                                <span class="material-symbols-outlined text-[13px]">compare</span> [ Live Benchmark Mode
+                                ]
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 4 Symmetrical Side-by-Side Model Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
+                        <!-- Model Card 1: Custom Rule-Augmented Lexicon -->
+                        <div class="model-card-item pixel-inner-box p-3.5 flex flex-col justify-between gap-3 shadow-[3px_3px_0px_#3D261C] selected-card"
+                            data-model="lexicon" onclick="toggleCardSelection(this)">
+                            <div class="flex flex-col gap-2.5">
+                                <div class="flex items-start justify-between">
+                                    <div
+                                        class="w-8 h-8 bg-[#DDD0B8] border-2 border-[#3D261C] flex items-center justify-center shadow-[1px_1px_0px_#3D261C]">
+                                        <span
+                                            class="material-symbols-outlined text-[18px] text-[#204e2b]">auto_stories</span>
+                                    </div>
+                                    <input checked="" class="model-checkbox w-4 h-4 accent-[#204e2b] cursor-pointer"
+                                        onclick="event.stopPropagation(); syncCardState(this)" type="checkbox" />
+                                </div>
+                                <div>
+                                    <span
+                                        class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#204e2b] font-jetbrains text-[9px] font-extrabold border border-[#3D261C] uppercase inline-block">BASELINE
+                                        RULE</span>
+                                    <h3
+                                        class="font-jetbrains text-[12px] font-extrabold text-[#2B2118] mt-1 leading-snug">
+                                        Custom Lexicon Engine</h3>
+                                    <p class="font-fira text-[10px] text-[#5C3D2E] mt-1 leading-normal">Rule-augmented
+                                        dictionary dengan pembobot negasi dan intensifier.</p>
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-[#3D261C]/30 flex flex-col gap-1.5 font-fira text-[9px]">
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">LATENCY / RAM:</span><span
+                                        id="ing-eff-lexicon" class="font-bold text-[#204e2b]">0.25 ms • 0.2 MB</span></div>
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">GOLD ACC / κ:</span><span
+                                        id="ing-acc-lexicon" class="font-bold text-[#2B2118]">52.75% • κ 0.37</span></div>
+                                <div class="h-1.5 w-full bg-[#DDD0B8] border border-[#3D261C] overflow-hidden">
+                                    <div id="ing-bar-lexicon" class="h-full bg-[#8C5835] w-[53%]"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Model Card 2: Complement Naive Bayes -->
+                        <div class="model-card-item pixel-inner-box p-3.5 flex flex-col justify-between gap-3 shadow-[3px_3px_0px_#3D261C] selected-card"
+                            data-model="complementnb" onclick="toggleCardSelection(this)">
+                            <div class="flex flex-col gap-2.5">
+                                <div class="flex items-start justify-between">
+                                    <div
+                                        class="w-8 h-8 bg-[#cde5ff] border-2 border-[#3D261C] flex items-center justify-center shadow-[1px_1px_0px_#3D261C]">
+                                        <span
+                                            class="material-symbols-outlined text-[18px] text-[#004871]">calculate</span>
+                                    </div>
+                                    <input checked="" class="model-checkbox w-4 h-4 accent-[#204e2b] cursor-pointer"
+                                        onclick="event.stopPropagation(); syncCardState(this)" type="checkbox" />
+                                </div>
+                                <div>
+                                    <span
+                                        class="px-1.5 py-0.2 bg-[#cde5ff] text-[#001d32] font-jetbrains text-[9px] font-extrabold border border-[#3D261C] uppercase inline-block">BAYESIAN
+                                        TF-IDF</span>
+                                    <h3
+                                        class="font-jetbrains text-[12px] font-extrabold text-[#2B2118] mt-1 leading-snug">
+                                        Complement Naive Bayes</h3>
+                                    <p class="font-fira text-[10px] text-[#5C3D2E] mt-1 leading-normal">TF-IDF N-gram
+                                        1-3, 11 fitur sinyal struktural imbalanced korpus.</p>
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-[#3D261C]/30 flex flex-col gap-1.5 font-fira text-[9px]">
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">LATENCY / RAM:</span><span
+                                        id="ing-eff-naive_bayes" class="font-bold text-[#204e2b]">1.91 ms • 6.4 MB</span></div>
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">GOLD ACC / κ:</span><span
+                                        id="ing-acc-naive_bayes" class="font-bold text-[#2B2118]">46.40% • κ 0.29</span></div>
+                                <div class="h-1.5 w-full bg-[#DDD0B8] border border-[#3D261C] overflow-hidden">
+                                    <div id="ing-bar-naive_bayes" class="h-full bg-[#004871] w-[46%]"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Model Card 3: Support Vector Machine (LinearSVC) -->
+                        <div class="model-card-item pixel-inner-box p-3.5 flex flex-col justify-between gap-3 shadow-[3px_3px_0px_#3D261C] selected-card"
+                            data-model="linearsvc" onclick="toggleCardSelection(this)">
+                            <div class="flex flex-col gap-2.5">
+                                <div class="flex items-start justify-between">
+                                    <div
+                                        class="w-8 h-8 bg-[#ffdbcf] border-2 border-[#3D261C] flex items-center justify-center shadow-[1px_1px_0px_#3D261C]">
+                                        <span
+                                            class="material-symbols-outlined text-[18px] text-[#a23e18]">timeline</span>
+                                    </div>
+                                    <input checked="" class="model-checkbox w-4 h-4 accent-[#204e2b] cursor-pointer"
+                                        onclick="event.stopPropagation(); syncCardState(this)" type="checkbox" />
+                                </div>
+                                <div>
+                                    <span
+                                        class="px-1.5 py-0.2 bg-[#ffdbcf] text-[#390c00] font-jetbrains text-[9px] font-extrabold border border-[#3D261C] uppercase inline-block">MAX
+                                        MARGIN</span>
+                                    <h3
+                                        class="font-jetbrains text-[12px] font-extrabold text-[#2B2118] mt-1 leading-snug">
+                                        Support Vector Machine</h3>
+                                    <p class="font-fira text-[10px] text-[#5C3D2E] mt-1 leading-normal">LinearSVC dengan
+                                        Platt Scaling kalibrasi probabilitas polaritas.</p>
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-[#3D261C]/30 flex flex-col gap-1.5 font-fira text-[9px]">
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">LATENCY / RAM:</span><span
+                                        id="ing-eff-svm" class="font-bold text-[#204e2b]">2.94 ms • 10.5 MB</span></div>
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">GOLD ACC / κ:</span><span
+                                        id="ing-acc-svm" class="font-bold text-[#2B2118]">46.60% • κ 0.29</span></div>
+                                <div class="h-1.5 w-full bg-[#DDD0B8] border border-[#3D261C] overflow-hidden">
+                                    <div id="ing-bar-svm" class="h-full bg-[#8C5835] w-[47%]"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Model Card 4: IndoBERT Transformer -->
+                        <div class="model-card-item pixel-inner-box p-3.5 flex flex-col justify-between gap-3 shadow-[3px_3px_0px_#3D261C] selected-card bg-[#FAF6EE]"
+                            data-model="indobert" onclick="toggleCardSelection(this)">
+                            <div class="flex flex-col gap-2.5">
+                                <div class="flex items-start justify-between">
+                                    <div
+                                        class="w-8 h-8 bg-[#204e2b] border-2 border-[#3D261C] flex items-center justify-center shadow-[1px_1px_0px_#3D261C]">
+                                        <span
+                                            class="material-symbols-outlined text-[18px] text-[#FFFDF9]">psychology</span>
+                                    </div>
+                                    <input checked="" class="model-checkbox w-4 h-4 accent-[#204e2b] cursor-pointer"
+                                        onclick="event.stopPropagation(); syncCardState(this)" type="checkbox" />
+                                </div>
+                                <div>
+                                    <span
+                                        class="px-1.5 py-0.2 bg-[#D99B26] text-[#2B2118] font-jetbrains text-[9px] font-extrabold border border-[#3D261C] uppercase inline-block">DEEP
+                                        LEARNING SOTA</span>
+                                    <h3
+                                        class="font-jetbrains text-[12px] font-extrabold text-[#2B2118] mt-1 leading-snug">
+                                        IndoBERT Transformer</h3>
+                                    <p class="font-fira text-[10px] text-[#5C3D2E] mt-1 leading-normal">Multi-class
+                                        Intent &amp; Sarcasm detection representasi kontekstual.</p>
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-[#3D261C]/30 flex flex-col gap-1.5 font-fira text-[9px]">
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">LATENCY / RAM:</span><span
+                                        id="ing-eff-indobert" class="font-bold text-[#8C5835]">18.96 ms • 955.1 MB</span></div>
+                                <div class="flex justify-between"><span class="text-[#5C3D2E]">GOLD ACC / κ:</span><span
+                                        id="ing-acc-indobert" class="font-bold text-[#204e2b]">57.20% • κ 0.43</span></div>
+                                <div class="h-1.5 w-full bg-[#DDD0B8] border border-[#3D261C] overflow-hidden">
+                                    <div id="ing-bar-indobert" class="h-full bg-[#204e2b] w-[57%]"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Bottom Action CTA Banner -->
+                    <div
+                        class="mt-1 p-3.5 bg-[#DDD0B8] border-2 border-[#3D261C] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[3px_3px_0px_#3D261C]">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-8 h-8 bg-[#204e2b] border border-[#3D261C] flex items-center justify-center text-[#FFFDF9] shadow-[1px_1px_0px_#3D261C]">
+                                <span class="material-symbols-outlined text-[20px]">bolt</span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-jetbrains text-[12px] font-extrabold text-[#2B2118]">KONFIGURASI
+                                    PIPELINE SIAP DIEKSEKUSI</span>
+                                <span class="font-fira text-[10.5px] text-[#5C3D2E]">Mode Komparasi: <span
+                                        id="active-count-label">4 Model Terpilih</span> • Korpus Multi-Domain • FastAPI
+                                    Worker Ready</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                            <a class="flex-1 sm:flex-initial pixel-btn-amber px-4 py-2 font-jetbrains text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 pixel-bloop active:scale-95 no-underline"
+                                data-path="panel-admin" href="admin.html">
+                                <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span> HITL
+                                PANEL
+                            </a>
+                            <button id="btn-start-analysis" onclick="startAnalysisPipeline()"
+                                class="flex-1 sm:flex-initial pixel-btn-primary px-5 py-2 font-jetbrains text-[11.5px] font-extrabold transition-all flex items-center justify-center gap-2 pixel-bloop active:scale-95 no-underline shadow-[3px_3px_0px_0px_#1C3918] cursor-pointer">
+                                <span id="start-btn-label">⚡ MULAI ANALISIS &amp; BUKA DASHBOARD</span>
+                                <span class="material-symbols-outlined text-[17px]"
+                                    id="start-btn-icon">arrow_forward</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    <footer class="w-full bg-[#E2D5BE] border-t-[3px] border-[#3D261C] mt-4">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row items-center justify-between gap-2.5">
+            <div
+                class="flex items-center gap-2 text-[#5C3D2E] font-jetbrains text-[10.5px] font-semibold flex-wrap justify-center md:justify-start">
+                <span>BAB 3 SKRIPSI TEKNIK INFORMATIKA</span><span>•</span><span>DECOUPLED FASTAPI
+                    BACKEND</span><span>•</span><span>MULTI-MODEL EVALUATION PIPELINE</span>
+            </div>
+            <div class="flex items-center gap-2.5 text-[#5C3D2E] font-fira text-[9.5px]"><span
+                    class="px-2 py-0.5 bg-[#FFFDF9] border border-[#3D261C] font-bold text-[#204e2b] shadow-[1px_1px_0px_#3D261C]">INDOBERT
+                    &amp; LEXICON CORE</span><span>© 2025 NLPAYY RESEARCH LAB</span></div>
+        </div>
+    </footer>
+    <script>
+        function switchIngestionTab(tab) {
+            const scrapeBtn = document.getElementById('tab-scrape-btn');
+            const csvBtn = document.getElementById('tab-csv-btn');
+            const scrapePanel = document.getElementById('panel-scrape');
+            const csvPanel = document.getElementById('panel-csv');
+
+            if (tab === 'scrape') {
+                uploadedCSVText = null;
+                uploadedCSVName = null;
+                scrapeBtn.className = 'flex-1 py-1.5 px-3 font-jetbrains text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#1C3918] shadow-[2px_2px_0px_#1C3918] transition-all pixel-bloop active:scale-95';
+                csvBtn.className = 'flex-1 py-1.5 px-3 font-jetbrains text-[11px] font-bold flex items-center justify-center gap-1.5 text-[#5C3D2E] hover:bg-[#FFFDF9] border-2 border-transparent hover:border-[#3D261C] transition-all pixel-bloop active:scale-95';
+                scrapePanel.classList.remove('hidden');
+                scrapePanel.classList.add('flex');
+                csvPanel.classList.add('hidden');
+                csvPanel.classList.remove('flex');
+            } else {
+                csvBtn.className = 'flex-1 py-1.5 px-3 font-jetbrains text-[11px] font-bold flex items-center justify-center gap-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#1C3918] shadow-[2px_2px_0px_#1C3918] transition-all pixel-bloop active:scale-95';
+                scrapeBtn.className = 'flex-1 py-1.5 px-3 font-jetbrains text-[11px] font-bold flex items-center justify-center gap-1.5 text-[#5C3D2E] hover:bg-[#FFFDF9] border-2 border-transparent hover:border-[#3D261C] transition-all pixel-bloop active:scale-95';
+                csvPanel.classList.remove('hidden');
+                csvPanel.classList.add('flex');
+                scrapePanel.classList.add('hidden');
+                scrapePanel.classList.remove('flex');
+            }
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                const fileName = input.files[0].name;
+                const text = document.getElementById('dropzone-text');
+                text.innerText = 'BERKAS DIMUAT: ' + fileName + ' (' + (input.files[0].size / 1024).toFixed(1) + ' KB)';
+
+                const banner = input.closest('#panel-csv');
+                banner.style.transition = 'all 0.3s ease';
+                banner.style.boxShadow = '0 0 0 2px #204e2b inset';
+                setTimeout(() => { banner.style.boxShadow = 'none'; }, 800);
+            }
+        }
+
+        function simulateDownloadTemplate() {
+            const btn = event.currentTarget;
+            const oldText = btn.innerHTML;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[15px] animate-bounce">download_done</span> MENGUNDUH...';
+            btn.style.backgroundColor = '#204e2b';
+            btn.style.color = '#FFFDF9';
+            setTimeout(() => {
+                btn.innerHTML = oldText;
+                btn.style.backgroundColor = '';
+                btn.style.color = '';
+            }, 1200);
+        }
+
+        function toggleCardSelection(card) {
+            const cb = card.querySelector('.model-checkbox');
+            cb.checked = !cb.checked;
+            syncCardState(cb);
+        }
+
+        function syncCardState(checkbox) {
+            const card = checkbox.closest('.model-card-item');
+            if (checkbox.checked) {
+                card.classList.add('selected-card');
+                card.style.borderColor = '#204e2b';
+            } else {
+                card.classList.remove('selected-card');
+                card.style.borderColor = '#3D261C';
+            }
+            updateModelCountDisplay();
+        }
+
+        function updateModelCountDisplay() {
+            const checkedCount = document.querySelectorAll('.model-checkbox:checked').length;
+            const countLabel = document.getElementById('active-count-label');
+            if (countLabel) {
+                countLabel.innerText = checkedCount + ' Model Terpilih';
+            }
+        }
+
+        function setBenchmarkMode(isBenchmark) {
+            const singleBtn = document.getElementById('mode-single-btn');
+            const benchBtn = document.getElementById('mode-benchmark-btn');
+            const cards = document.querySelectorAll('.model-card-item');
+
+            if (isBenchmark) {
+                benchBtn.className = 'py-1 px-3 font-jetbrains text-[10px] bg-[#204e2b] text-[#FFFDF9] font-bold border border-[#1C3918] shadow-[1px_1px_0px_#1C3918] transition-all flex items-center gap-1 pixel-bloop active:scale-95';
+                singleBtn.className = 'py-1 px-3 font-jetbrains text-[10px] text-[#5C3D2E] hover:bg-[#FFFDF9] font-bold border border-transparent transition-all pixel-bloop active:scale-95';
+                cards.forEach(card => {
+                    const cb = card.querySelector('.model-checkbox');
+                    cb.checked = true;
+                    card.classList.add('selected-card');
+                    card.style.borderColor = '#204e2b';
+                });
+            } else {
+                singleBtn.className = 'py-1 px-3 font-jetbrains text-[10px] bg-[#204e2b] text-[#FFFDF9] font-bold border border-[#1C3918] shadow-[1px_1px_0px_#1C3918] transition-all flex items-center gap-1 pixel-bloop active:scale-95';
+                benchBtn.className = 'py-1 px-3 font-jetbrains text-[10px] text-[#5C3D2E] hover:bg-[#FFFDF9] font-bold border border-transparent transition-all pixel-bloop active:scale-95';
+                cards.forEach((card, index) => {
+                    const cb = card.querySelector('.model-checkbox');
+                    cb.checked = (index === 3); // Default IndoBERT only
+                    if (index === 3) {
+                        card.classList.add('selected-card');
+                        card.style.borderColor = '#204e2b';
+                    } else {
+                        card.classList.remove('selected-card');
+                        card.style.borderColor = '#3D261C';
+                    }
+                });
+            }
+            updateModelCountDisplay();
+        }
+
+
+        // ==========================================
+        // REAL INGESTION & PIPELINE INTEGRATION
+        // ==========================================
+        let uploadedCSVText = null;
+        let uploadedCSVName = null;
+
+        const originalHandleFileSelect = window.handleFileSelect;
+        window.handleFileSelect = function (input) {
+            if (originalHandleFileSelect) originalHandleFileSelect(input);
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                uploadedCSVName = file.name;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+
+                    uploadedCSVText = e.target.result;
+                    const lines = uploadedCSVText.split(/\r\n|\n/).filter(l => l.trim().length > 0);
+                    const csvRows = lines.slice(1).map((l, i) => {
+                        const parts = l.split(',');
+                        return { username: parts[1] || `@baris_${i + 1}`, raw_text: parts[0] || l };
+                    });
+                    updateDynamicPreview(csvRows, 'Upload CSV');
+                    const status = document.getElementById('pipeline-status');
+                    if (status) {
+                        status.innerText = `BERKAS SIAP: ${uploadedCSVName} (${lines.length - 1} baris terdeteksi)`;
+                    }
+                };
+                reader.readAsText(file);
+            }
+        };
+
+
+        async function startAnalysisPipeline() {
+            const btn = document.getElementById('btn-start-analysis');
+            const label = document.getElementById('start-btn-label');
+            const icon = document.getElementById('start-btn-icon');
+            const originalText = label ? label.innerHTML : '⚡ MULAI ANALISIS & BUKA DASHBOARD';
+
+            // 1. Deteksi Model Terpilih
+            const selectedModels = [];
+            const cards = document.querySelectorAll('.model-card-item');
+            const modelNames = ['lexicon', 'naive_bayes', 'svm', 'indobert'];
+            cards.forEach((card, idx) => {
+                const cb = card.querySelector('.model-checkbox');
+                if (cb && cb.checked) {
+                    selectedModels.push(modelNames[idx]);
+                }
+            });
+            if (selectedModels.length === 0) {
+                selectedModels.push('indobert'); // Default
+            }
+
+            const isBenchmark = selectedModels.length > 1;
+            const postUrl = document.getElementById('post-url-input')?.value || '';
+            const rawLimit = document.getElementById('scrape-limit-select')?.value || '100';
+            const scrapeLimit = rawLimit === '0' ? 0 : (parseInt(rawLimit, 10) || 100);
+
+            // Update UI tombol ke mode loading
+            if (label) label.innerHTML = `MEMPROSES DENGAN ${selectedModels.map(m => m.toUpperCase()).join(', ')}...`;
+            if (icon) icon.className = 'material-symbols-outlined text-[17px] animate-spin';
+            if (btn) btn.disabled = true;
+
+            const jobConfig = {
+                source: uploadedCSVText ? 'csv' : 'scrape',
+                fileName: uploadedCSVName || 'comments.csv',
+                postUrl: postUrl,
+                limit: scrapeLimit,
+                selectedModels: selectedModels,
+                isBenchmark: isBenchmark,
+                timestamp: new Date().toISOString()
+            };
+            sessionStorage.setItem('nlpayy_job_config', JSON.stringify(jobConfig));
+
+            let analysisData = null;
+
+            // 2. Kirim Request ke Backend FastAPI (/api/analyze)
+            try {
+                const sortSelect = document.getElementById('scrape-sort-select');
+                const sortOrder = sortSelect ? sortSelect.value : 'top';
+                const payload = {
+                    models: selectedModels,
+                    video_url: uploadedCSVText ? null : postUrl,
+                    post_url: uploadedCSVText ? null : postUrl,
+                    csv_data: uploadedCSVText || null,
+                    limit: scrapeLimit,
+                    sort_by: sortOrder
+                };
+
+                // Deteksi host aktif (port 8000 atau port saat ini)
+                const apiUrl = window.location.port === '8000' ? '/api/analyze' : 'http://localhost:8000/api/analyze';
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 180000); // 180 detik timeout untuk model GPU
+
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                if (res.ok) {
+                    const json = await res.json();
+                    analysisData = json.results;
+                    sessionStorage.setItem('nlpayy_models_used', JSON.stringify(json.models_used || selectedModels));
+                    sessionStorage.setItem('nlpayy_active_model', json.active_model || (selectedModels.includes('indobert') ? 'indobert' : selectedModels[0]));
+                    if (json.scrape_meta) {
+                        sessionStorage.setItem('nlpayy_scrape_meta', JSON.stringify(json.scrape_meta));
+                    } else {
+                        sessionStorage.removeItem('nlpayy_scrape_meta');
+                    }
+                    console.log("[✓] Berhasil memproses data via FastAPI Backend:", analysisData.length, "komentar");
+                } else {
+                    const errBody = await res.json().catch(() => ({}));
+                    const detail = errBody.detail || {};
+                    window._lastAnalysisError = typeof detail === 'object' ? (detail.message || JSON.stringify(detail)) : detail;
+                    console.warn("[!] Server mengembalikan status error:", res.status, window._lastAnalysisError);
+                }
+            } catch (err) {
+                console.error("[!] Gagal terhubung ke API backend:", err);
+            }
+
+            // 3. Tangani Hasil Inferensi (Strict: NO DUMMY FALLBACK)
+            if (analysisData && analysisData.length > 0) {
+                sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(analysisData));
+                if (label) label.innerHTML = `SELESAI! MEMBUKA DASHBOARD (${analysisData.length} DATA RIIL)...`;
+                setTimeout(() => {
+                    window.location.href = 'analytics.html';
+                }, 400);
+            } else {
+                // Tampilkan pesan error resmi dari server, JANGAN memuat data dummy
+                const serverErrMsg = window._lastAnalysisError || "Gagal memproses data komentar. Pastikan URL dapat diakses atau file CSV valid.";
+                alert("ANALISIS GAGAL:\n\n" + serverErrMsg + "\n\nSistem NLPayy tidak menggunakan data dummy. Pastikan data yang dimasukkan valid dan dapat diakses.");
+                if (label) label.innerHTML = originalText;
+                if (icon) icon.className = 'material-symbols-outlined text-[17px]';
+                if (btn) btn.disabled = false;
+            }
+        }
+
+
+        // Fungsi Update Dinamis Data Preview & Status Baris
+        function updateDynamicPreview(items, sourceLabel) {
+            const listEl = document.getElementById('preview-items-list');
+            const countLabel = document.getElementById('preview-count-label');
+            const statusBadge = document.getElementById('status-corpus-badge');
+            const footerBadge = document.getElementById('footer-corpus-count');
+            const headerBadge = document.getElementById('header-corpus-badge');
+
+            if (!items || items.length === 0) return;
+
+            const total = items.length;
+            if (countLabel) countLabel.innerText = `(${total} DATA TERMUAT)`;
+            if (statusBadge) {
+                statusBadge.innerText = `${total.toLocaleString()} BARIS SIAP`;
+                statusBadge.className = 'font-fira text-[10.5px] font-bold bg-[#204e2b] text-[#FFFDF9] px-2 py-0.5 border border-[#1C3918]';
+            }
+            if (footerBadge) footerBadge.innerText = `${total.toLocaleString()} Data Korpus`;
+            if (headerBadge) headerBadge.innerText = `${total.toLocaleString()} BARIS TERMUAT`;
+
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            const samples = items.slice(0, 5);
+            samples.forEach((item, idx) => {
+                const user = typeof item === 'object' ? (item.username || item.author || `@user_${idx + 1}`) : `@user_${idx + 1}`;
+                const rawText = typeof item === 'object' ? (item.raw_text || item.text || item.komentar || JSON.stringify(item)) : String(item);
+                const tokens = rawText.trim().split(/\s+/).length;
+
+                const card = document.createElement('div');
+                card.className = 'pixel-inner-box p-2 text-left flex flex-col gap-1 shadow-[1.5px_1.5px_0px_#3D261C]';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between font-jetbrains text-[9.5px]">
+                        <span class="font-bold text-[#204e2b]">${user}</span>
+                        <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                            <span class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">LANG: id</span>
+                            <span class="bg-[#DDD0B8] px-1 py-0.2 border border-[#3D261C] font-semibold">TOKEN: ${tokens}</span>
+                            <span class="text-[#5C3D2E]">#${idx + 1}</span>
+                        </div>
+                    </div>
+                    <p class="font-fira text-[10.5px] text-[#2B2118] leading-tight">"${rawText.replace(/"/g, '&quot;')}"</p>
+                    <div class="flex items-center gap-1.5 font-fira text-[8.5px]">
+                        <span class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#2B2118] border border-[#3D261C]">Sumber: ${sourceLabel || 'Riil'}</span>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        async function executeRealScrapeAction() {
+            const btn = document.getElementById('trigger-scrape-btn');
+            const status = document.getElementById('pipeline-status');
+            const postUrlInput = document.getElementById('post-url-input');
+            const limitSelect = document.getElementById('scrape-limit-select');
+
+            const postUrl = postUrlInput ? postUrlInput.value.trim() : '';
+            const limit = limitSelect ? (limitSelect.value === '0' ? 0 : (parseInt(limitSelect.value, 10) || 100)) : 100;
+
+            if (!postUrl) {
+                alert("Harap masukkan URL video YouTube yang valid.");
+                return;
+            }
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">sync</span> MENARIK DARI YOUTUBE...';
+            btn.disabled = true;
+            status.innerHTML = '<span class="text-[#8C5835] font-bold">MENGHUBUNGKAN:</span> Mengambil komentar publik dari video YouTube...';
+
+            try {
+                const sortSelect = document.getElementById('scrape-sort-select');
+                const sortOrder = sortSelect ? sortSelect.value : 'top';
+                const apiUrl = window.location.port === '8000' ? '/api/scrape' : 'http://localhost:8000/api/scrape';
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ video_url: postUrl, max_comments: limit, sort_by: sortOrder })
+                });
+
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    window._lastScrapeData = data;
+                    updateDynamicPreview(data.items || data.comments || [], 'YouTube Scrape');
+                    btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">done_all</span> ' + data.total_extracted + ' KOMENTAR ASLI!';
+                    btn.classList.add('bg-[#204e2b]', 'text-[#FFFDF9]');
+                    status.innerHTML = '<span class="text-[#204e2b] font-bold">BERHASIL:</span> ' + data.total_extracted + ' komentar asli ditarik dari video YouTube [' + (data.video_id || '') + '].';
+                } else {
+                    const errMsg = data.message || 'Gagal mengekstrak komentar dari YouTube.';
+                    status.innerHTML = '<span class="text-[#ba1a1a] font-bold">GAGAL:</span> ' + errMsg;
+                    btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">error</span> GAGAL';
+                    alert("Gagal menarik komentar YouTube:\n" + errMsg);
+                }
+            } catch (err) {
+                console.error('Error saat scrape:', err);
+                status.innerHTML = '<span class="text-[#ba1a1a] font-bold">ERROR JARINGAN:</span> Tidak dapat terhubung ke server backend FastAPI.';
+                btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">wifi_off</span> SERVER OFFLINE';
+            } finally {
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.disabled = false;
+                    btn.classList.remove('bg-[#204e2b]', 'text-[#FFFDF9]');
+                }, 5000);
+            }
+        }
+
+        function simulateScrapeAction() {
+            return executeRealScrapeAction();
+        }
+
+        // Inisialisasi Sesi Peran (FR-00 Auth & RBAC)
+        function initUserRoleSession() {
+            const role = sessionStorage.getItem('nlpayy_role') || 'guest';
+            const user = sessionStorage.getItem('nlpayy_user') || (role === 'admin' ? 'admin_nlpayy' : 'Guest Analyst');
+            const roleBadge = document.getElementById('userRoleBadge');
+            const roleText = document.getElementById('roleText');
+
+            if (roleText && roleBadge) {
+                if (role === 'admin') {
+                    roleBadge.className = 'flex items-center px-2.5 py-1.5 bg-[#8C5835] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
+                    roleText.textContent = `ROLES: ADMIN (${user.toUpperCase()})`;
+                } else {
+                    roleBadge.className = 'flex items-center px-2.5 py-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
+                    roleText.textContent = 'ROLES: GUEST (PUBLIK)';
+                }
+            }
+
+            // Lindungi tautan Panel Admin untuk peran Guest (RBAC FR-00)
+            const adminLinks = document.querySelectorAll('a[href="admin.html"]');
+            adminLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const currentRole = sessionStorage.getItem('nlpayy_role') || 'guest';
+                    if (currentRole !== 'admin') {
+                        e.preventDefault();
+                        const confirmLogin = confirm("Akses Terbatas (FR-00):\nPanel Admin dilindungi autentikasi Role Admin.\n\nApakah Anda ingin masuk ke halaman Login untuk mengautentikasi sebagai Admin?");
+                        if (confirmLogin) {
+                            window.location.href = 'login.html';
+                        }
+                    }
+                });
+            });
+        }
+
+        async function loadIngestionBenchmarkCards() {
+            const apiUrl = window.location.port === '8000' ? '/api/benchmark' : 'http://localhost:8000/api/benchmark';
+            try {
+                const res = await fetch(apiUrl);
+                if (!res.ok) return;
+                const json = await res.json();
+                const models = json?.benchmark_matrix?.models;
+                if (!models) return;
+                ['lexicon', 'naive_bayes', 'svm', 'indobert'].forEach(key => {
+                    const m = models[key];
+                    if (!m) return;
+                    const effEl = document.getElementById(`ing-eff-${key}`);
+                    const accEl = document.getElementById(`ing-acc-${key}`);
+                    const barEl = document.getElementById(`ing-bar-${key}`);
+                    if (effEl) effEl.innerText = `${Number(m.latency_ms ?? m.avg_latency_ms ?? 0).toFixed(2)} ms • ${Number(m.ram_mb ?? 0).toFixed(1)} MB`;
+                    if (accEl) accEl.innerText = `${Number(m.accuracy).toFixed(2)}% • κ ${Number(m.kappa ?? 0).toFixed(2)}`;
+                    if (barEl) barEl.style.width = `${Math.min(100, Math.max(5, Math.round(Number(m.accuracy))))}%`;
+                });
+            } catch (e) {
+                console.warn('[NLPayy] Gagal sync kartu benchmark:', e);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initUserRoleSession();
+            loadIngestionBenchmarkCards();
+        });
+    </script>
+</body>
+
+</html>

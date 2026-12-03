@@ -1,0 +1,266 @@
+{
+  "dataset_name": "gold_standard_testset.csv",
+  "dataset_test_size": 2000,
+  "evaluated_at": "2026-12-03 21:32:58",
+  "evaluation_environment": "NVIDIA GeForce RTX 2050 / Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "labels": [
+    "complaint",
+    "praise",
+    "question",
+    "suggestion"
+  ],
+  "models": {
+    "lexicon": {
+      "model": "lexicon",
+      "name": "Custom Rule-Based Lexicon",
+      "paradigm": "Heuristik Berbasis Aturan & Valensi",
+      "accuracy": 52.75,
+      "precision_macro": 56.0,
+      "recall_macro": 53.59,
+      "macro_f1": 48.57,
+      "weighted_f1": 48.08,
+      "kappa": 0.3731,
+      "avg_confidence": 62.25,
+      "avg_latency_ms": 0.25,
+      "latency_ms": 0.25,
+      "ram_mb": 0.23,
+      "peak_ram_mb": 156.7,
+      "vram_peak_mb": 0.0,
+      "device": "CPU",
+      "test_samples": 2000,
+      "per_class_f1": {
+        "complaint": 20.0,
+        "praise": 53.36,
+        "question": 75.02,
+        "suggestion": 45.88
+      },
+      "per_class_precision": {
+        "complaint": 64.21,
+        "praise": 41.95,
+        "question": 65.05,
+        "suggestion": 52.78
+      },
+      "per_class_recall": {
+        "complaint": 11.84,
+        "praise": 73.31,
+        "question": 88.61,
+        "suggestion": 40.58
+      },
+      "confusion_matrix": [
+        [
+          61,
+          217,
+          140,
+          97
+        ],
+        [
+          16,
+          357,
+          50,
+          64
+        ],
+        [
+          4,
+          25,
+          428,
+          26
+        ],
+        [
+          14,
+          252,
+          40,
+          209
+        ]
+      ]
+    },
+    "naive_bayes": {
+      "model": "naive_bayes",
+      "name": "Complement Naive Bayes",
+      "paradigm": "Bayesian Probabilistik + TF-IDF & Sinyal",
+      "accuracy": 46.4,
+      "precision_macro": 45.45,
+      "recall_macro": 47.56,
+      "macro_f1": 37.87,
+      "weighted_f1": 37.1,
+      "kappa": 0.291,
+      "avg_confidence": 88.33,
+      "avg_latency_ms": 1.91,
+      "latency_ms": 1.91,
+      "ram_mb": 6.37,
+      "peak_ram_mb": 162.63,
+      "vram_peak_mb": 0.0,
+      "device": "CPU",
+      "test_samples": 2000,
+      "per_class_f1": {
+        "complaint": 0.39,
+        "praise": 50.32,
+        "question": 74.73,
+        "suggestion": 26.04
+      },
+      "per_class_precision": {
+        "complaint": 25.0,
+        "praise": 35.15,
+        "question": 67.0,
+        "suggestion": 54.66
+      },
+      "per_class_recall": {
+        "complaint": 0.19,
+        "praise": 88.5,
+        "question": 84.47,
+        "suggestion": 17.09
+      },
+      "confusion_matrix": [
+        [
+          1,
+          338,
+          135,
+          41
+        ],
+        [
+          2,
+          431,
+          40,
+          14
+        ],
+        [
+          1,
+          56,
+          408,
+          18
+        ],
+        [
+          0,
+          401,
+          26,
+          88
+        ]
+      ]
+    },
+    "svm": {
+      "model": "svm",
+      "name": "Support Vector Machine (LinearSVC)",
+      "paradigm": "Margin-Based Hyperplane (Calibrated)",
+      "accuracy": 46.6,
+      "precision_macro": 48.28,
+      "recall_macro": 47.54,
+      "macro_f1": 41.56,
+      "weighted_f1": 40.97,
+      "kappa": 0.2922,
+      "avg_confidence": 79.63,
+      "avg_latency_ms": 2.94,
+      "latency_ms": 2.94,
+      "ram_mb": 10.54,
+      "peak_ram_mb": 166.84,
+      "vram_peak_mb": 0.0,
+      "device": "CPU",
+      "test_samples": 2000,
+      "per_class_f1": {
+        "complaint": 13.09,
+        "praise": 50.3,
+        "question": 70.79,
+        "suggestion": 32.06
+      },
+      "per_class_precision": {
+        "complaint": 48.15,
+        "praise": 37.11,
+        "question": 63.94,
+        "suggestion": 43.92
+      },
+      "per_class_recall": {
+        "complaint": 7.57,
+        "praise": 78.03,
+        "question": 79.3,
+        "suggestion": 25.24
+      },
+      "confusion_matrix": [
+        [
+          39,
+          264,
+          137,
+          75
+        ],
+        [
+          10,
+          380,
+          46,
+          51
+        ],
+        [
+          20,
+          40,
+          383,
+          40
+        ],
+        [
+          12,
+          340,
+          33,
+          130
+        ]
+      ]
+    },
+    "indobert": {
+      "model": "indobert",
+      "name": "IndoBERT Transformer (Fine-Tuned)",
+      "paradigm": "Deep Contextual Self-Attention (SOTA)",
+      "accuracy": 57.2,
+      "precision_macro": 60.47,
+      "recall_macro": 57.3,
+      "macro_f1": 55.37,
+      "weighted_f1": 55.21,
+      "kappa": 0.4286,
+      "avg_confidence": 98.36,
+      "avg_latency_ms": 18.96,
+      "latency_ms": 18.96,
+      "ram_mb": 955.09,
+      "peak_ram_mb": 1111.4,
+      "vram_peak_mb": 616.93,
+      "device": "NVIDIA GeForce RTX 2050",
+      "test_samples": 2000,
+      "per_class_f1": {
+        "complaint": 43.98,
+        "praise": 44.9,
+        "question": 74.24,
+        "suggestion": 58.35
+      },
+      "per_class_precision": {
+        "complaint": 50.38,
+        "praise": 77.39,
+        "question": 65.35,
+        "suggestion": 48.76
+      },
+      "per_class_recall": {
+        "complaint": 39.03,
+        "praise": 31.62,
+        "question": 85.92,
+        "suggestion": 72.62
+      },
+      "confusion_matrix": [
+        [
+          201,
+          11,
+          143,
+          160
+        ],
+        [
+          101,
+          154,
+          41,
+          191
+        ],
+        [
+          18,
+          8,
+          415,
+          42
+        ],
+        [
+          79,
+          26,
+          36,
+          374
+        ]
+      ]
+    }
+  }
+}
