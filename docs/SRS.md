@@ -17,7 +17,7 @@
 ## 1. Pendahuluan (Introduction)
 
 ### 1.1 Tujuan
-Dokumen SRS ini mendefinisikan spesifikasi kebutuhan fungsional dan non-fungsional perangkat lunak **NLPayy**, yaitu sistem web komparasi 4 paradigma algoritma NLP untuk mengklasifikasikan intensi (`complaint`, `praise`, `question`, `suggestion`) dan mendeteksi sarkasme pada komentar YouTube berbahasa Indonesia (fokus kebijakan pemerintah, politik, dan multi-domain) guna mendukung kajian analisis opini bersama **PT Ivonesia Solusi Data (Ivosights)**.
+Dokumen SRS ini mendefinisikan spesifikasi kebutuhan fungsional dan non-fungsional perangkat lunak **NLPayy**, yaitu sistem web komparasi 4 paradigma algoritma NLP untuk mengklasifikasikan intensi (`complaint`, `praise`, `question`, `suggestion`) dan mendeteksi sarkasme pada komentar kebijakan pemerintah dan isu politik di YouTube berbahasa Indonesia, dengan memanfaatkan lingkungan kerja **PT Ivonesia Solusi Data (Ivosights)** sebagai sarana studi observasi ilmiah mandiri.
 
 ### 1.2 Ruang Lingkup Produk
 1. **Backend REST API (Python FastAPI)**:

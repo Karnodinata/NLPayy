@@ -18,7 +18,7 @@
 ## 1. Executive Summary & Latar Belakang Masalah
 
 ### 1.1 Bukti Masalah di Lingkungan Mitra (PT Ivonesia Solusi Data / Ivosights)
-PT Ivonesia Solusi Data (Ivosights) bergerak di bidang analitik data, *social listening*, dan pemantauan media digital. Berdasarkan observasi selama magang di lingkungan mitra, analisis percakapan publik pada kolom komentar kebijakan pemerintah dan isu politik di YouTube memiliki kompleksitas linguistik tinggi:
+PT Ivonesia Solusi Data (Ivosights) bergerak di bidang analitik data, *social listening*, dan pemantauan media digital. Penelitian tugas akhir ini memanfaatkan lingkungan kerja mitra sebagai sarana studi observasi ilmiah secara objektif dan mandiri. Berdasarkan observasi selama aktivitas magang, analisis percakapan publik pada kolom komentar kebijakan pemerintah dan isu politik di YouTube memiliki kompleksitas linguistik tinggi:
 1. **Bahasa Tidak Baku (*Slang*) & Singkatan Ekstrem**: Pergeseran istilah gaul, elongasi huruf (*parahhhh*), dan singkatan percakapan internet Indonesia.
 2. **Variasi Dimensi Intensi Opini**: Pemetaan sentimen polaritas standar saja tidak cukup; dibutuhkan pemetaan intensi ke dalam 4 kelas (`complaint`, `praise`, `question`, `suggestion`).
 3. **Ekspresi Sarkasme & Ironi Kontekstual**: Pujian semu yang disandingkan dengan kritik kebijakan/krisis publik sehingga kerap mengaburkan polaritas sentimen sebenarnya.

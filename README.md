@@ -8,7 +8,7 @@
 
 ## Overview
 
-**NLPayy** is a decoupled, REST API-first web application built using the **CRISP-DM** methodology to ingest, preprocess, classify, and benchmark Indonesian YouTube comments across **four distinct NLP paradigms**. Developed as an industry-partnered undergraduate thesis project with **PT Ivonesia Solusi Data (Ivosights)**, the platform evaluates each model not only on classification quality (**Accuracy, Precision, Recall, Macro F1-Score, and Cohen's Kappa**), but also on local computational efficiency (**Inference Latency** and **RAM/VRAM consumption**).
+**NLPayy** is a decoupled, REST API-first web application built using the **CRISP-DM** methodology to ingest, preprocess, classify, and benchmark Indonesian YouTube comments on public policy and political discourse across **four distinct NLP paradigms** (with a domain-agnostic architecture capable of generalizing across broader Indonesian social media topics). Developed as an independent academic study utilizing **PT Ivonesia Solusi Data (Ivosights)** as an empirical observation environment, the platform evaluates each model on both classification quality (**Accuracy, Precision, Recall, Macro F1-Score, and Cohen's Kappa**) and local computational efficiency (**Inference Latency** and **RAM/VRAM consumption**).
 
 ### Core Capabilities
 
@@ -229,6 +229,6 @@ All engineering documents in [`docs/`](docs/) are aligned with the official thes
 
 ## Research Context & Status
 
-- **Industry Partner:** PT Ivonesia Solusi Data (Ivosights) — Human Capital & Cakradata Team
+- **Observation Partner:** PT Ivonesia Solusi Data (Ivosights) — independent academic study and empirical observation environment
 - **Development Stage:** Active Local Development (pre-production; server-side authentication hardening and external deployment configuration are planned for post-development stages)
 - **Methodology:** CRISP-DM (Business Understanding, Data Understanding, Data Preparation, Modeling, Evaluation, Deployment)
