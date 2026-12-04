@@ -585,8 +585,17 @@
             </button>
           </div>
 
-          <!-- Search Input & Confidence Slider -->
+          <!-- Search Input, Model Switcher & Confidence Slider -->
           <div class="flex items-center gap-2 flex-wrap">
+            <div id="model-switcher-wrap" class="hidden items-center gap-1.5 font-fira text-[10px] bg-[#FFFDF9] px-2 py-1 border border-[#3D261C]">
+              <span class="text-[#5C3D2E] font-bold">MODEL:</span>
+              <select id="model-switcher-select" onchange="switchActiveModel(this.value)" class="bg-transparent font-jetbrains font-bold text-[#204e2b] focus:outline-none cursor-pointer">
+                <option value="indobert">IndoBERT</option>
+                <option value="naive_bayes">Naive Bayes</option>
+                <option value="svm">SVM</option>
+                <option value="lexicon">Lexicon</option>
+              </select>
+            </div>
             <div class="relative flex-1 sm:w-56">
               <input id="table-search-input" type="text" placeholder="Cari keyword / username..."
                 class="w-full px-2.5 py-1 bg-[#FFFDF9] border border-[#3D261C] font-fira text-[10.5px] text-[#2B2118] focus:outline-none focus:ring-1 focus:ring-[#204e2b]" />
@@ -1079,6 +1088,46 @@
       }
     }
 
+    function initModelSwitcher(items) {
+      const wrap = document.getElementById('model-switcher-wrap');
+      const sel = document.getElementById('model-switcher-select');
+      if (!wrap || !sel || !items || items.length === 0) return;
+      const preds = items[0].predictions;
+      if (!preds || typeof preds !== 'object') return;
+      const keys = Object.keys(preds);
+      if (keys.length <= 1) return;
+
+      const labelMap = {
+        indobert: 'IndoBERT (Fine-Tuned)',
+        naive_bayes: 'Complement Naive Bayes',
+        svm: 'SVM (LinearSVC)',
+        lexicon: 'Custom Lexicon'
+      };
+      sel.innerHTML = keys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(labelMap[k] || k)}</option>`).join('');
+      const active = sessionStorage.getItem('nlpayy_active_model');
+      if (active && keys.includes(active)) sel.value = active;
+      wrap.classList.remove('hidden');
+      wrap.classList.add('flex');
+    }
+
+    function switchActiveModel(modelKey) {
+      if (!allCommentsData || allCommentsData.length === 0) return;
+      allCommentsData.forEach(item => {
+        const p = item.predictions && item.predictions[modelKey];
+        if (p) {
+          item.category = p.category;
+          item.confidence = p.confidence;
+          item.model = p.model || modelKey;
+          item.evidence = p.evidence || '';
+          item.is_sarcasm = Boolean(p.is_sarcasm);
+        }
+      });
+      sessionStorage.setItem('nlpayy_active_model', modelKey);
+      updateKpiMetrics(allCommentsData);
+      applyTableFilters();
+      showToast(`Tampilan dialihkan ke model: ${modelKey.toUpperCase()}`);
+    }
+
     function openCorrectionByIndex(idx) {
       const item = filteredComments[idx];
       if (!item) return;
@@ -1192,6 +1241,7 @@
 
       if (data && data.length > 0) {
         allCommentsData = data;
+        initModelSwitcher(allCommentsData);
         updateKpiMetrics(allCommentsData);
         applyTableFilters();
       } else {

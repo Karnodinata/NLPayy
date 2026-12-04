@@ -76,6 +76,11 @@ def add_or_update_sentiment_weight(keyword: str, intent: str, weight: float) -> 
         "weight": round(float(weight), 2)
     }
     save_lexicon_data(data)
+    try:
+        from Lexicon.lexicon_classifier import reload_dynamic_lexicon
+        reload_dynamic_lexicon()
+    except Exception:
+        pass
     return {"keyword": kw_clean, "intent": intent, "weight": weight, "total_sentiment": len(data["sentiment_weights"])}
 
 
@@ -102,6 +107,10 @@ def delete_sentiment_weight(keyword: str) -> Dict[str, Any]:
     if kw_clean in data.get("sentiment_weights", {}):
         del data["sentiment_weights"][kw_clean]
         save_lexicon_data(data)
-
+    try:
+        from Lexicon.lexicon_classifier import reload_dynamic_lexicon
+        reload_dynamic_lexicon()
+    except Exception:
+        pass
     return {"keyword": kw_clean, "deleted": True, "total_sentiment": len(data.get("sentiment_weights", {}))}
 

@@ -23,7 +23,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import ComplementNB, MultinomialNB
 from sklearn.preprocessing import MinMaxScaler
-from sklearn.metrics import classification_report, accuracy_score
+from sklearn.metrics import classification_report, accuracy_score, f1_score
 
 sys.stdout.reconfigure(encoding='utf-8')
 
@@ -272,19 +272,29 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
 
     print(f"    - Data Latih: {len(idx_train):,}  |  Data Uji: {len(idx_test):,}")
 
-    # TF-IDF Features
-    print("[+] Mengekstrak fitur TF-IDF (Unigram + Bigram + Trigram)...")
+    # TF-IDF Word + Char-WB Features
+    print("[+] Mengekstrak fitur TF-IDF (Word 1-3 + Char-WB 3-5)...")
     vectorizer = TfidfVectorizer(
         token_pattern=r"(?u)\b\w+\b|[?!]",
         ngram_range=(1, 3),
         min_df=2,
         max_df=0.95,
         sublinear_tf=True,
+        max_features=30000
+    )
+    char_vectorizer = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(3, 5),
+        min_df=3,
+        max_df=0.95,
+        sublinear_tf=True,
         max_features=25000
     )
     X_tfidf_train = vectorizer.fit_transform(X_text_train)
     X_tfidf_test = vectorizer.transform(X_text_test)
-    print(f"[✓] Vocabulary size: {len(vectorizer.vocabulary_):,}")
+    X_char_train = char_vectorizer.fit_transform(X_text_train)
+    X_char_test = char_vectorizer.transform(X_text_test)
+    print(f"[✓] Vocabulary size: word={len(vectorizer.vocabulary_):,}, char={len(char_vectorizer.vocabulary_):,}")
 
     # Signal Features (11 dimensions)
     print("[+] Mengekstrak fitur sinyal struktural & sarkasme (11 fitur)...")
@@ -295,32 +305,35 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
     sig_train_scaled = scaler.fit_transform(sig_train)
     sig_test_scaled = scaler.transform(sig_test)
 
-    # Combine TF-IDF + Signal features
-    X_combined_train = hstack([X_tfidf_train, csr_matrix(sig_train_scaled)])
-    X_combined_test = hstack([X_tfidf_test, csr_matrix(sig_test_scaled)])
+    # Combine Word TF-IDF + Char TF-IDF + Signal features
+    X_combined_train = hstack([X_tfidf_train, X_char_train, csr_matrix(sig_train_scaled)])
+    X_combined_test = hstack([X_tfidf_test, X_char_test, csr_matrix(sig_test_scaled)])
     print(f"[✓] Total feature dimensi gabungan: {X_combined_train.shape[1]:,}")
 
-    # Train candidates
+    # Train candidates (select by Macro F1 for balanced 4-class quality)
     print("[+] Melatih dan membandingkan varian Naive Bayes...")
     candidates = [
+        ("ComplementNB α=0.2", ComplementNB(alpha=0.2)),
         ("ComplementNB α=0.3", ComplementNB(alpha=0.3)),
         ("ComplementNB α=0.5", ComplementNB(alpha=0.5)),
         ("ComplementNB α=0.8", ComplementNB(alpha=0.8)),
         ("ComplementNB α=1.0", ComplementNB(alpha=1.0)),
-        ("MultinomialNB α=0.05", MultinomialNB(alpha=0.05)),
         ("MultinomialNB α=0.1", MultinomialNB(alpha=0.1)),
         ("MultinomialNB α=0.3", MultinomialNB(alpha=0.3)),
+        ("MultinomialNB α=0.5", MultinomialNB(alpha=0.5)),
     ]
 
-    best_name, best_clf, best_acc = None, None, 0
+    best_name, best_clf, best_acc, best_f1 = None, None, 0.0, 0.0
     for name, clf in candidates:
         clf.fit(X_combined_train, y_train)
-        acc = accuracy_score(y_test, clf.predict(X_combined_test))
-        print(f"    {name:<25} -> Akurasi: {acc*100:.2f}%")
-        if acc > best_acc:
-            best_name, best_clf, best_acc = name, clf, acc
+        preds = clf.predict(X_combined_test)
+        acc = accuracy_score(y_test, preds)
+        mf1 = f1_score(y_test, preds, average="macro")
+        print(f"    {name:<25} -> Akurasi: {acc*100:.2f}% | Macro F1: {mf1*100:.2f}%")
+        if mf1 > best_f1:
+            best_name, best_clf, best_acc, best_f1 = name, clf, acc, mf1
 
-    print(f"\n[✓] Model terbaik: {best_name} (Akurasi: {best_acc*100:.2f}%)")
+    print(f"\n[✓] Model terbaik: {best_name} (Akurasi: {best_acc*100:.2f}%, Macro F1: {best_f1*100:.2f}%)")
 
     y_pred = best_clf.predict(X_combined_test)
     report = classification_report(y_test, y_pred, digits=4)
@@ -332,10 +345,12 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
 
     pipeline_data = {
         "vectorizer": vectorizer,
+        "char_vectorizer": char_vectorizer,
         "classifier": best_clf,
         "scaler": scaler,
         "classes": best_clf.classes_.tolist(),
         "accuracy": best_acc,
+        "macro_f1": best_f1,
         "model_name": best_name,
         "temperature": CALIBRATION_TEMPERATURE
     }
@@ -422,10 +437,15 @@ def predict_sentiment(comment_text, model_path=MODEL_PATH):
         }
 
     # 2. Naive Bayes + Engineered Signal Features
+    char_vectorizer = model.get("char_vectorizer")
     tfidf_vec = vectorizer.transform([clean])
     sig = extract_signal_features([comment_text])
     sig_scaled = scaler.transform(sig)
-    combined = hstack([tfidf_vec, csr_matrix(sig_scaled)])
+    if char_vectorizer is not None:
+        char_vec = char_vectorizer.transform([clean])
+        combined = hstack([tfidf_vec, char_vec, csr_matrix(sig_scaled)])
+    else:
+        combined = hstack([tfidf_vec, csr_matrix(sig_scaled)])
 
     predicted = classifier.predict(combined)[0]
     raw_proba = classifier.predict_proba(combined)[0]

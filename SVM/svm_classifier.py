@@ -25,7 +25,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import LinearSVC
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import MinMaxScaler
 from sklearn.metrics import classification_report, accuracy_score, f1_score
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -236,53 +236,65 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
 
     print(f"    - Data Latih: {len(idx_train):,}  |  Data Uji: {len(idx_test):,}")
 
-    # TF-IDF Features (Word N-gram 1-3)
-    print("[+] Mengekstrak fitur TF-IDF (Unigram + Bigram + Trigram)...")
+    # TF-IDF Features (Word N-gram 1-3 + Char-WB N-gram 3-5)
+    print("[+] Mengekstrak fitur TF-IDF (Word 1-3 + Char-WB 3-5)...")
     vectorizer = TfidfVectorizer(
         token_pattern=r"(?u)\b\w+\b|[?!]",
         ngram_range=(1, 3),
         min_df=2,
         max_df=0.95,
         sublinear_tf=True,
+        max_features=30000
+    )
+    char_vectorizer = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(3, 5),
+        min_df=3,
+        max_df=0.95,
+        sublinear_tf=True,
         max_features=25000
     )
     X_tfidf_train = vectorizer.fit_transform(X_text_train)
     X_tfidf_test = vectorizer.transform(X_text_test)
-    print(f"[✓] Vocabulary size: {len(vectorizer.vocabulary_):,}")
+    X_char_train = char_vectorizer.fit_transform(X_text_train)
+    X_char_test = char_vectorizer.transform(X_text_test)
+    print(f"[✓] Vocabulary size: word={len(vectorizer.vocabulary_):,}, char={len(char_vectorizer.vocabulary_):,}")
 
     # Signal Features (11 dimensions)
     print("[+] Mengekstrak fitur sinyal struktural & sarkasme (11 fitur)...")
     sig_train = extract_signal_features(X_raw_train)
     sig_test = extract_signal_features(X_raw_test)
 
-    # Standard scaling for SVM feature balance
-    scaler = StandardScaler()
+    # MinMax scaling [0, 1] agar selaras dengan TF-IDF L2-norm dan cepat konvergen
+    scaler = MinMaxScaler(feature_range=(0, 1))
     sig_train_scaled = scaler.fit_transform(sig_train)
     sig_test_scaled = scaler.transform(sig_test)
 
-    # Combine TF-IDF + Signal features
-    X_combined_train = hstack([X_tfidf_train, csr_matrix(sig_train_scaled)])
-    X_combined_test = hstack([X_tfidf_test, csr_matrix(sig_test_scaled)])
+    # Combine Word TF-IDF + Char TF-IDF + Signal features
+    X_combined_train = hstack([X_tfidf_train, X_char_train, csr_matrix(sig_train_scaled)])
+    X_combined_test = hstack([X_tfidf_test, X_char_test, csr_matrix(sig_test_scaled)])
     print(f"[✓] Total feature dimensi gabungan: {X_combined_train.shape[1]:,}")
 
-    # Train LinearSVC candidates with different regularization parameters (C)
-    print("[+] Melatih variasi hyperparameter LinearSVC (Margin-Based)...")
+    # Train LinearSVC candidates with class_weight='balanced'
+    print("[+] Melatih variasi hyperparameter LinearSVC (Margin-Based Balanced)...")
     candidates = [
-        ("LinearSVC C=0.1", LinearSVC(C=0.1, random_state=42, max_iter=2500)),
-        ("LinearSVC C=0.5", LinearSVC(C=0.5, random_state=42, max_iter=2500)),
-        ("LinearSVC C=1.0", LinearSVC(C=1.0, random_state=42, max_iter=2500)),
-        ("LinearSVC C=2.0", LinearSVC(C=2.0, random_state=42, max_iter=2500)),
+        ("LinearSVC C=0.1", LinearSVC(C=0.1, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=0.3", LinearSVC(C=0.3, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=0.5", LinearSVC(C=0.5, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=1.0", LinearSVC(C=1.0, class_weight="balanced", random_state=42, max_iter=3000)),
     ]
 
-    best_name, best_base_clf, best_acc = None, None, 0
+    best_name, best_base_clf, best_acc, best_f1 = None, None, 0.0, 0.0
     for name, clf in candidates:
         clf.fit(X_combined_train, y_train)
-        acc = accuracy_score(y_test, clf.predict(X_combined_test))
-        print(f"    {name:<25} -> Akurasi: {acc*100:.2f}%")
-        if acc > best_acc:
-            best_name, best_base_clf, best_acc = name, clf, acc
+        preds = clf.predict(X_combined_test)
+        acc = accuracy_score(y_test, preds)
+        mf1 = f1_score(y_test, preds, average="macro")
+        print(f"    {name:<25} -> Akurasi: {acc*100:.2f}% | Macro F1: {mf1*100:.2f}%")
+        if mf1 > best_f1:
+            best_name, best_base_clf, best_acc, best_f1 = name, clf, acc, mf1
 
-    print(f"\n[✓] Base SVM terbaik: {best_name} (Akurasi: {best_acc*100:.2f}%)")
+    print(f"\n[✓] Base SVM terbaik: {best_name} (Akurasi: {best_acc*100:.2f}%, Macro F1: {best_f1*100:.2f}%)")
 
     # Fit Probability Calibration (Platt Scaling) so SVM outputs true probabilities
     print("[+] Mengkalibrasi probabilitas posterior (CalibratedClassifierCV via Sigmoid)...")
@@ -304,6 +316,7 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
 
     pipeline_data = {
         "vectorizer": vectorizer,
+        "char_vectorizer": char_vectorizer,
         "classifier": calibrated_clf,
         "scaler": scaler,
         "classes": calibrated_clf.classes_.tolist(),
@@ -380,10 +393,15 @@ def predict_sentiment_svm(comment_text, model_path=MODEL_PATH):
         }
 
     # 2. Extract features
+    char_vectorizer = model.get("char_vectorizer")
     X_tfidf = vectorizer.transform([clean])
     sig = extract_signal_features([comment_text])
     sig_scaled = scaler.transform(sig)
-    X_combined = hstack([X_tfidf, csr_matrix(sig_scaled)])
+    if char_vectorizer is not None:
+        X_char = char_vectorizer.transform([clean])
+        X_combined = hstack([X_tfidf, X_char, csr_matrix(sig_scaled)])
+    else:
+        X_combined = hstack([X_tfidf, csr_matrix(sig_scaled)])
 
     # 3. Predict & Probability
     probabilities = classifier.predict_proba(X_combined)[0]

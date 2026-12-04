@@ -81,13 +81,13 @@ Measured in isolated per-model processes against [`Dataset/gold_standard_testset
 
 | Algorithm | Accuracy | Macro Precision | Macro Recall | Macro F1 | Cohen's Kappa | Avg Latency | RAM Delta (+) | Peak RAM / VRAM |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 52.75% | 56.00% | 53.59% | 48.57% | 0.3731 | 0.25 ms | 0.2 MB | 156.7 MB / 0.0 MB |
-| **Complement Naive Bayes** | 46.40% | 45.45% | 47.56% | 37.87% | 0.2910 | 1.91 ms | 6.4 MB | 162.6 MB / 0.0 MB |
-| **SVM (LinearSVC)** | 46.60% | 48.28% | 47.54% | 41.56% | 0.2922 | 2.94 ms | 10.5 MB | 166.8 MB / 0.0 MB |
-| **IndoBERT (Fine-Tuned)** | **57.20%** | **60.47%** | **57.30%** | **55.37%** | **0.4286** | 18.96 ms | 955.1 MB | 1,111.4 MB / 616.9 MB |
+| **Custom Lexicon** | 55.05% | 56.70% | 55.32% | 54.19% | 0.4005 | 0.25 ms | 0.6 MB | 157.0 MB / 0.0 MB |
+| **Complement Naive Bayes** | **68.30%** | **68.64%** | **68.57%** | **67.66%** | **0.5777** | 4.31 ms | 24.3 MB | 180.6 MB / 0.0 MB |
+| **SVM (LinearSVC)** | 62.00% | 64.01% | 61.92% | 61.80% | 0.4922 | 4.08 ms | 30.6 MB | 186.9 MB / 0.0 MB |
+| **IndoBERT (Fine-Tuned)** | 67.45% | 68.10% | 67.49% | 67.22% | 0.5656 | 19.39 ms | 630.4 MB | 786.7 MB / 616.9 MB |
 
 **Key Trade-Off Observation:**
-IndoBERT achieves the highest semantic accuracy (`57.20%`), Macro F1 (`55.37%`), and inter-rater agreement (`Kappa = 0.4286`), at the cost of `~955 MB` additional host RAM, `~617 MB` GPU VRAM, and `~76x` higher latency compared to the Custom Lexicon baseline (`0.25 ms/text`, `0.2 MB` RAM delta).
+Complement Naive Bayes (`68.30%`, `Kappa = 0.5777`, `4.31 ms`) and IndoBERT (`67.45%`, `Kappa = 0.5656`, `19.39 ms`) achieve the highest classification scores on the strict unseen organic YouTube benchmark, while IndoBERT requires `~630 MB` additional host RAM and `~617 MB` GPU VRAM compared to the Custom Lexicon baseline (`0.25 ms/text`, `0.6 MB` RAM delta).
 
 ---
 

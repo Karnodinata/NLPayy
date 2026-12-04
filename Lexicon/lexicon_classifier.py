@@ -16,6 +16,7 @@ CLI Flags:
 import os
 import sys
 import re
+import json
 import argparse
 import numpy as np
 import pandas as pd
@@ -60,6 +61,32 @@ RHETORICAL_ATTACK_TRIGGERS = [
     r"\b(kok\s+(bego|tolol|goblok|aneh|kocak|lucu|bangsat|bisa))\b",
     r"\b(tolol|bego|goblok|idiot|anjing|babi|kontol|bangsat|tai)\b",
 ]
+
+
+_DYNAMIC_LEXICON_PATH = os.path.join(os.path.dirname(__file__), "..", "Dataset", "lexicon_dictionary.json")
+_DYNAMIC_SENTIMENT_WEIGHTS = {}
+
+
+def reload_dynamic_lexicon():
+    """Muat ulang slang_map dan sentiment_weights dari Dataset/lexicon_dictionary.json ke RAM."""
+    global _DYNAMIC_SENTIMENT_WEIGHTS
+    if not os.path.exists(_DYNAMIC_LEXICON_PATH):
+        return
+    try:
+        with open(_DYNAMIC_LEXICON_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for k, v in data.get("slang_map", {}).items():
+            SLANG_MAP[str(k).lower().strip()] = str(v).lower().strip()
+        _DYNAMIC_SENTIMENT_WEIGHTS = {
+            str(k).lower().strip(): v
+            for k, v in data.get("sentiment_weights", {}).items()
+            if isinstance(v, dict)
+        }
+    except Exception:
+        pass
+
+
+reload_dynamic_lexicon()
 
 
 # ============================================================
@@ -221,17 +248,50 @@ def score_comment_lexicon(raw_text):
                     for idx in range(i, i + length):
                         matched_indices.add(idx)
 
+    # 3b. DYNAMIC SENTIMENT WEIGHTS (Dataset/lexicon_dictionary.json)
+    for kw, meta in _DYNAMIC_SENTIMENT_WEIGHTS.items():
+        if not kw or not isinstance(meta, dict):
+            continue
+        if re.search(r"\b" + re.escape(kw) + r"\b", clean):
+            w_val = float(meta.get("weight", 2.0))
+            target_intent = str(meta.get("intent", "")).lower().strip()
+            if target_intent == "praise":
+                score_praise += w_val
+                evidence.append(f"dyn_praise:'{kw}' (+{w_val:.1f})")
+            elif target_intent == "complaint":
+                score_complaint += w_val
+                evidence.append(f"dyn_complaint:'{kw}' (+{w_val:.1f})")
+            elif target_intent == "question":
+                score_question += w_val
+                evidence.append(f"dyn_question:'{kw}' (+{w_val:.1f})")
+            elif target_intent == "suggestion":
+                score_suggestion += w_val
+                evidence.append(f"dyn_suggestion:'{kw}' (+{w_val:.1f})")
+
     # 4. FITUR TANDA BACA & STRUKTURAL
     has_qmark = "?" in raw_text or "?" in clean
     has_exclam = "!" in raw_text or "!" in clean
 
+    # Disambiguasi: meminta saran / perbandingan pilihan -> QUESTION (bukan Suggestion)
+    is_asking_advice = bool(
+        re.search(r"\b(minta\s+saran|saran\s+dong|kasih\s+saran|rekomendasi\s+dong|minta\s+rekomendasi)\b", clean) or
+        re.search(r"\b(mending|pilih|bagusan)\s+[\w\s]{2,25}\s+atau\s+[\w\s]{2,25}\b", clean) or
+        re.search(r"\bworth\s+it\s+(tidak|mana|kah)\b", clean)
+    )
+
     # Deteksi pola pertanyaan percakapan (tanpa tanda tanya)
     is_conversational_question = bool(
+        is_asking_advice or
         re.search(r"\b(apakah|kapan|kemana|dimana|gimana|bagaimana|kenapa|mengapa|berapaan?)\b", clean) or
-        re.search(r"\b(bisa|ada|boleh|berlaku)\s+(tidak|kah)\b", clean) or
-        (re.search(r"\b(tiket|kereta|jadwal|access|promo|diskon|rute)\b", clean) and re.search(r"\b(ya+|min|dong|kah)\s*$", clean)) or
+        re.search(r"\b(bisa|ada|boleh|berlaku|aman|cocok)\s+(tidak|kah)\b", clean) or
+        re.search(r"\b(mau\s+tanya|mau\s+nanya|izin\s+bertanya|numpang\s+tanya|ada\s+yang\s+tau|beli\s+dimana|harganya\s+berapa|judulnya\s+apa|bedanya\s+apa)\b", clean) or
         re.search(r"\b(belum\s+bisa|belum\s+ada|belum\s+buka|belum\s+muncul)\s*(ya+|kah|min)?\b", clean)
     )
+
+    if is_asking_advice:
+        score_question += 3.0
+        score_suggestion = max(0.0, score_suggestion - 2.0)
+        evidence.append("asking_advice_pattern (+3.0 quest)")
 
     if has_qmark or is_conversational_question:
         if is_rhetorical_attack:
@@ -252,7 +312,7 @@ def score_comment_lexicon(raw_text):
 
     # Suffix matching untuk saran (-kanlah, -lah, sebaiknya)
     for w in re.findall(r"\b\w+lah\b|\b\w+kanlah\b", clean):
-        if w not in ["adalah", "inilah", "itulah", "sudahlah"]:
+        if w not in ["adalah", "inilah", "itulah", "sudahlah", "masalah", "salah", "kalah", "padahal"]:
             score_suggestion += 1.5
             evidence.append(f"sugg_suffix:'{w}' (+1.5)")
 
@@ -273,20 +333,25 @@ def score_comment_lexicon(raw_text):
 
     total_score = sum(scores.values())
     if total_score == 0:
-        # Periksa kecenderungan kata ekspresif minor
-        if re.search(r"\b(yah|yahh|waduh|aduh|huhu|astaga|haduh)\b", clean):
+        # Periksa kecenderungan kata ekspresif & kritik implisit minor
+        if re.search(r"\b(yah|yahh|waduh|aduh|huhu|astaga|haduh|susah|sulit|ribet|aneh|kurang|mahal|lama|capek|sedih|takut|khawatir|percuma|bingung|parah|miris|kasihan)\b", clean):
             scores["complaint"] = 1.0
             predicted_cat = "complaint"
             confidence = 0.50
             probs = {"complaint": 0.50, "praise": 0.17, "question": 0.17, "suggestion": 0.16}
-        elif re.search(r"\b(wah|waw|asik|seru|asik|hore|yey)\b", clean):
+        elif re.search(r"\b(tolong|coba|yuk|ayo|mari|semoga|harap|moga|next)\b", clean):
+            scores["suggestion"] = 1.0
+            predicted_cat = "suggestion"
+            confidence = 0.50
+            probs = {"complaint": 0.16, "praise": 0.17, "question": 0.17, "suggestion": 0.50}
+        elif re.search(r"\b(wah|waw|asik|seru|hore|yey|mantul|keren|mantap|bagus|sukses|sehat|terima\s+kasih|makasih)\b", clean):
             scores["praise"] = 1.0
             predicted_cat = "praise"
             confidence = 0.50
             probs = {"complaint": 0.17, "praise": 0.50, "question": 0.17, "suggestion": 0.16}
         else:
             probs = {"complaint": 0.25, "praise": 0.25, "question": 0.25, "suggestion": 0.25}
-            predicted_cat = "praise"
+            predicted_cat = "complaint"
             confidence = 0.25
     else:
         # Temperature softmax untuk probabilitas yang tajam dan meyakinkan

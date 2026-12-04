@@ -133,12 +133,12 @@ graph TD
 
 Evaluasi terisolasi per model terhadap `Dataset/gold_standard_testset.csv` (2.000 komentar organik terkurasi) yang tersimpan di `Dataset/gold_benchmark_results.json` dan disajikan melalui `GET /api/benchmark`:
 
-| Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa (κ) | Avg Latency | RAM Delta (+) | Peak RAM / VRAM |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 52,75% | 56,00% | 53,59% | 48,57% | 0,3731 | 0,25 ms | 0,2 MB | 156,7 MB / 0 MB |
-| **Complement Naive Bayes** | 46,40% | 45,45% | 47,56% | 37,87% | 0,2910 | 1,91 ms | 6,4 MB | 162,6 MB / 0 MB |
-| **SVM (LinearSVC)** | 46,60% | 48,28% | 47,54% | 41,56% | 0,2922 | 2,94 ms | 10,5 MB | 166,8 MB / 0 MB |
-| **IndoBERT (Fine-Tuned)** | **57,20%** | **60,47%** | **57,30%** | **55,37%** | **0,4286** | 18,96 ms | 955,1 MB | 1.111,4 MB / 616,9 MB |
+| Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa (κ) | Avg Latency | RAM Delta (+) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Custom Lexicon** | 55,05% | 56,70% | 55,32% | 54,19% | 0,4005 | 0,25 ms | 0,6 MB |
+| **Complement Naive Bayes** | **68,30%** | **68,64%** | **68,57%** | **67,66%** | **0,5777** | 4,31 ms | 24,3 MB |
+| **SVM (LinearSVC)** | 62,00% | 64,01% | 61,92% | 61,80% | 0,4922 | 4,08 ms | 30,6 MB |
+| **IndoBERT (Fine-Tuned)** | 67,45% | 68,10% | 67,49% | 67,22% | 0,5656 | 19,39 ms | 630,4 MB (+616,9 MB VRAM) |
 
 > **Catatan Akademis:** Hasil baseline ini secara jelas memperlihatkan *trade-off* antara akurasi/reliabilitas kesepakatan dan efisiensi sumber daya lokal (IndoBERT unggul di Accuracy, Macro F1, dan Cohen's Kappa namun membutuhkan ~955 MB RAM tambahan, ~617 MB VRAM, dan latensi ~76× lebih tinggi dibanding Lexicon). Peningkatan performa lebih lanjut ditargetkan melalui integrasi data primer & validasi anotasi domain kebijakan/politik dari tim Cakradata PT Ivonesia Solusi Data.
 
