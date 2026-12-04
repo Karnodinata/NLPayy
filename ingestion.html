@@ -1170,16 +1170,28 @@
             sessionStorage.setItem('nlpayy_job_config', JSON.stringify(jobConfig));
 
             let analysisData = null;
+            window._lastAnalysisError = null;
 
             // 2. Kirim Request ke Backend FastAPI (/api/analyze)
             try {
                 const sortSelect = document.getElementById('scrape-sort-select');
                 const sortOrder = sortSelect ? sortSelect.value : 'top';
+                const cachedScrape = (
+                    !uploadedCSVText &&
+                    window._lastScrapeMeta &&
+                    window._lastScrapeMeta.video_url === postUrl.trim() &&
+                    window._lastScrapeMeta.max_comments === scrapeLimit &&
+                    window._lastScrapeMeta.sort_by === sortOrder &&
+                    Array.isArray(window._lastScrapeData?.items) &&
+                    window._lastScrapeData.items.length > 0
+                ) ? window._lastScrapeData.items : null;
+
                 const payload = {
                     models: selectedModels,
                     video_url: uploadedCSVText ? null : postUrl,
                     post_url: uploadedCSVText ? null : postUrl,
                     csv_data: uploadedCSVText || null,
+                    scraped_items: cachedScrape,
                     limit: scrapeLimit,
                     sort_by: sortOrder
                 };
@@ -1221,7 +1233,38 @@
 
             // 3. Tangani Hasil Inferensi (Strict: NO DUMMY FALLBACK)
             if (analysisData && analysisData.length > 0) {
-                sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(analysisData));
+                try {
+                    sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(analysisData));
+                } catch (quotaErr) {
+                    // Jika hasil 4 model melebihi kuota 5MB sessionStorage, ringkas field probabilities
+                    const compactData = analysisData.map(it => {
+                        const compactPreds = {};
+                        if (it.predictions) {
+                            Object.keys(it.predictions).forEach(k => {
+                                const p = it.predictions[k];
+                                compactPreds[k] = {
+                                    model: p.model,
+                                    category: p.category,
+                                    confidence: p.confidence,
+                                    evidence: p.evidence || '',
+                                    is_sarcasm: Boolean(p.is_sarcasm)
+                                };
+                            });
+                        }
+                        return {
+                            id: it.id,
+                            username: it.username,
+                            raw_text: it.raw_text,
+                            category: it.category,
+                            confidence: it.confidence,
+                            model: it.model,
+                            evidence: it.evidence || '',
+                            is_sarcasm: Boolean(it.is_sarcasm),
+                            predictions: compactPreds
+                        };
+                    });
+                    sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(compactData));
+                }
                 if (label) label.innerHTML = `SELESAI! MEMBUKA DASHBOARD (${analysisData.length} DATA RIIL)...`;
                 setTimeout(() => {
                     window.location.href = 'analytics.html';
@@ -1317,6 +1360,7 @@
                 const data = await res.json();
                 if (res.ok && data.status === 'success') {
                     window._lastScrapeData = data;
+                    window._lastScrapeMeta = { video_url: postUrl, max_comments: limit, sort_by: sortOrder };
                     updateDynamicPreview(data.items || data.comments || [], 'YouTube Scrape');
                     btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">done_all</span> ' + data.total_extracted + ' KOMENTAR ASLI!';
                     btn.classList.add('bg-[#204e2b]', 'text-[#FFFDF9]');

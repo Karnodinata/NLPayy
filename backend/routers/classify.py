@@ -36,6 +36,7 @@ class AnalyzeJobRequest(BaseModel):
     video_url: Optional[str] = Field(default=None, description="URL video/shorts YouTube")
     post_url: Optional[str] = Field(default=None, description="Alias URL YouTube untuk kompatibilitas frontend")
     csv_data: Optional[str] = Field(default=None, description="String CSV teks komentar mentah")
+    scraped_items: Optional[List[Dict[str, Any]]] = Field(default=None, description="Hasil komentar yang sudah ditarik via /api/scrape agar tidak double-scraping")
     limit: Optional[int] = Field(default=100, description="Jumlah maksimal komentar yang diproses")
     sort_by: Optional[str] = Field(default="top", description="Urutan scraping komentar: 'top' (unggulan) atau 'newest' (terbaru)")
 
@@ -133,8 +134,30 @@ def analyze_pipeline(payload: AnalyzeJobRequest):
                     # Ambil sedikit lebih banyak untuk mengantisipasi yang di-skip karena < 10 char
                     break
 
-    # 2. Jika tidak ada CSV, jalankan ekstraksi komentar riil dari video YouTube
+    # 1b. Jika ada hasil komentar yang sudah ditarik via /api/scrape (hindari double-scraping & throttle YouTube)
     scrape_meta = None
+    if not raw_texts and payload.scraped_items:
+        for idx, it in enumerate(payload.scraped_items):
+            if isinstance(it, dict):
+                txt = str(it.get("raw_text") or it.get("text") or "").strip()
+                uname = str(it.get("username") or it.get("author") or f"@user_{idx+1}").strip()
+            else:
+                txt = str(it).strip()
+                uname = f"@user_{idx+1}"
+            if txt:
+                raw_texts.append(txt)
+                raw_usernames.append(uname)
+        if raw_texts:
+            target_url = (payload.video_url or payload.post_url or "").strip()
+            scrape_meta = {
+                "mode": "live_cached",
+                "platform": "youtube",
+                "source": target_url,
+                "comments_count_total": len(raw_texts),
+                "message": f"Menggunakan {len(raw_texts)} komentar asli hasil penarikan sebelumnya."
+            }
+
+    # 2. Jika tidak ada CSV maupun scraped_items, jalankan ekstraksi komentar riil dari video YouTube
     if not raw_texts:
         target_url = (payload.video_url or payload.post_url or "").strip()
         if target_url and len(target_url) > 5:
