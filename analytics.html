@@ -269,10 +269,27 @@
               <span class="material-symbols-outlined text-[16px]">refresh</span>
               <span>ANALISIS ULANG</span>
             </button>
-            <button id="btn-export-pdf" class="pixel-btn-primary px-3.5 py-1.5 font-jetbrains text-[11px] font-extrabold flex items-center gap-1.5 shadow-[2px_2px_0px_#1C3918]">
-              <span class="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-              <span>EXPORT LAPORAN PDF (UC-06)</span>
-            </button>
+            <div class="relative inline-block" id="export-dropdown-wrap">
+              <button id="btn-export-toggle" type="button" onclick="toggleExportMenu()" class="pixel-btn-primary px-3.5 py-1.5 font-jetbrains text-[11px] font-extrabold flex items-center gap-1.5 shadow-[2px_2px_0px_#1C3918]">
+                <span class="material-symbols-outlined text-[16px]">download</span>
+                <span>EXPORT LAPORAN</span>
+                <span class="material-symbols-outlined text-[15px]">expand_more</span>
+              </button>
+              <div id="export-dropdown-menu" class="hidden absolute right-0 mt-1.5 w-56 bg-[#FFFDF9] border-2 border-[#3D261C] shadow-[4px_4px_0px_#3D261C] z-50 flex-col font-jetbrains text-[11px]">
+                <button type="button" onclick="exportReport('pdf')" class="w-full text-left px-3 py-2 hover:bg-[#FAF6EE] border-b border-[#3D261C]/20 flex items-center gap-2 font-bold text-[#2B2118]">
+                  <span class="material-symbols-outlined text-[16px] text-[#BA1A1A]">picture_as_pdf</span>
+                  <span>Export PDF (Cetak A4)</span>
+                </button>
+                <button type="button" onclick="exportReport('csv')" class="w-full text-left px-3 py-2 hover:bg-[#FAF6EE] border-b border-[#3D261C]/20 flex items-center gap-2 font-bold text-[#2B2118]">
+                  <span class="material-symbols-outlined text-[16px] text-[#204e2b]">csv</span>
+                  <span>Export CSV (Ringan)</span>
+                </button>
+                <button type="button" onclick="exportReport('xls')" class="w-full text-left px-3 py-2 hover:bg-[#FAF6EE] flex items-center gap-2 font-bold text-[#2B2118]">
+                  <span class="material-symbols-outlined text-[16px] text-[#006699]">table_view</span>
+                  <span>Export Excel (.xls)</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1391,18 +1408,118 @@
         });
       }
 
-      // PDF Export
-      const btnExport = document.getElementById('btn-export-pdf');
-      if (btnExport) {
-        btnExport.addEventListener('click', () => {
-          showToast('Menyusun dokumen laporan resmi skripsi format A4...');
-          generateWordStylePrintDocument();
-          setTimeout(() => {
-            window.print();
-          }, 350);
-        });
-      }
+      // Export Dropdown Handlers
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('export-dropdown-wrap');
+        const menu = document.getElementById('export-dropdown-menu');
+        if (wrap && menu && !wrap.contains(e.target)) {
+          menu.classList.add('hidden');
+          menu.classList.remove('flex');
+        }
+      });
     });
+
+    function toggleExportMenu() {
+      const menu = document.getElementById('export-dropdown-menu');
+      if (!menu) return;
+      menu.classList.toggle('hidden');
+      menu.classList.toggle('flex');
+    }
+
+    function sanitizeCsvCell(val) {
+      let s = String(val ?? '').replace(/\r?\n/g, ' ').trim();
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportReport(format) {
+      const menu = document.getElementById('export-dropdown-menu');
+      if (menu) {
+        menu.classList.add('hidden');
+        menu.classList.remove('flex');
+      }
+
+      if (format === 'pdf') {
+        showToast('Menyusun dokumen laporan resmi skripsi format A4...');
+        generateWordStylePrintDocument();
+        setTimeout(() => { window.print(); }, 350);
+        return;
+      }
+
+      const rows = (filteredComments && filteredComments.length > 0) ? filteredComments : allCommentsData;
+      if (!rows || rows.length === 0) {
+        showToast('Tidak ada data komentar untuk diekspor.');
+        return;
+      }
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+
+      if (format === 'csv') {
+        const header = ['No', 'ID', 'Username', 'Komentar', 'Intent', 'Keyakinan (%)', 'Model', 'Sarkasme'];
+        const lines = [header.map(sanitizeCsvCell).join(',')];
+        rows.forEach((item, idx) => {
+          const conf = typeof item.confidence === 'number'
+            ? (item.confidence <= 1 ? (item.confidence * 100).toFixed(1) : item.confidence.toFixed(1))
+            : '0.0';
+          lines.push([
+            idx + 1,
+            item.id || `#${String(idx + 1).padStart(4, '0')}`,
+            item.username || '@user',
+            item.raw_text || item.text || '',
+            (item.category || '').toUpperCase(),
+            conf,
+            item.model || 'IndoBERT',
+            item.is_sarcasm ? 'YA' : 'TIDAK'
+          ].map(sanitizeCsvCell).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        downloadBlob(blob, `NLPayy_Laporan_Analisis_${dateTag}.csv`);
+        showToast(`Berhasil ekspor ${rows.length} baris ke CSV!`);
+        return;
+      }
+
+      if (format === 'xls') {
+        const bodyRows = rows.map((item, idx) => {
+          const conf = typeof item.confidence === 'number'
+            ? (item.confidence <= 1 ? (item.confidence * 100).toFixed(1) : item.confidence.toFixed(1)) + '%'
+            : '-';
+          return `<tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td>${escapeHtml(item.id || `#${String(idx + 1).padStart(4, '0')}`)}</td>
+            <td>${escapeHtml(item.username || '@user')}</td>
+            <td>${escapeHtml(item.raw_text || item.text || '')}</td>
+            <td style="text-align:center;font-weight:bold;">${escapeHtml((item.category || '').toUpperCase())}</td>
+            <td style="text-align:center;">${escapeHtml(conf)}</td>
+            <td>${escapeHtml(item.model || 'IndoBERT')}</td>
+            <td style="text-align:center;">${item.is_sarcasm ? 'YA' : 'TIDAK'}</td>
+          </tr>`;
+        }).join('');
+
+        const htmlTable = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+          <table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10pt;">
+            <thead>
+              <tr style="background-color:#204e2b;color:#ffffff;font-weight:bold;">
+                <th>No</th><th>ID</th><th>Username</th><th>Komentar Asli</th><th>Intent</th><th>Keyakinan</th><th>Model</th><th>Sarkasme</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table></body></html>`;
+        const blob = new Blob(['\uFEFF' + htmlTable], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        downloadBlob(blob, `NLPayy_Laporan_Analisis_${dateTag}.xls`);
+        showToast(`Berhasil ekspor ${rows.length} baris ke Excel (.xls)!`);
+      }
+    }
   </script>
 </body>
 </html>
