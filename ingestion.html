@@ -1202,9 +1202,13 @@
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 180000); // 180 detik timeout untuk model GPU
 
+                const reqHeaders = { 'Content-Type': 'application/json' };
+                const jwtToken = sessionStorage.getItem('nlpayy_token');
+                if (jwtToken) reqHeaders['Authorization'] = `Bearer ${jwtToken}`;
+
                 const res = await fetch(apiUrl, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: reqHeaders,
                     body: JSON.stringify(payload),
                     signal: controller.signal
                 });
@@ -1213,6 +1217,7 @@
                 if (res.ok) {
                     const json = await res.json();
                     analysisData = json.results;
+                    if (json.session_uid) sessionStorage.setItem('nlpayy_session_uid', json.session_uid);
                     sessionStorage.setItem('nlpayy_models_used', JSON.stringify(json.models_used || selectedModels));
                     sessionStorage.setItem('nlpayy_active_model', json.active_model || (selectedModels.includes('indobert') ? 'indobert' : selectedModels[0]));
                     if (json.scrape_meta) {
@@ -1247,7 +1252,8 @@
                                     category: p.category,
                                     confidence: p.confidence,
                                     evidence: p.evidence || '',
-                                    is_sarcasm: Boolean(p.is_sarcasm)
+                                    is_sarcasm: Boolean(p.is_sarcasm),
+                                    xai_tokens: Array.isArray(p.xai_tokens) ? p.xai_tokens.slice(0, 4) : []
                                 };
                             });
                         }
@@ -1398,10 +1404,16 @@
             if (roleText && roleBadge) {
                 if (role === 'admin') {
                     roleBadge.className = 'flex items-center px-2.5 py-1.5 bg-[#8C5835] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
-                    roleText.textContent = `ROLES: ADMIN (${user.toUpperCase()})`;
-                } else {
+                    roleText.textContent = `ROLE: ADMIN (${user.toUpperCase()})`;
+                } else if (role === 'analyst') {
                     roleBadge.className = 'flex items-center px-2.5 py-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
-                    roleText.textContent = 'ROLES: GUEST (PUBLIK)';
+                    roleText.textContent = `ROLE: ANALYST (${user.toUpperCase()})`;
+                } else if (role === 'viewer') {
+                    roleBadge.className = 'flex items-center px-2.5 py-1.5 bg-[#581C87] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
+                    roleText.textContent = `ROLE: VIEWER (${user.toUpperCase()})`;
+                } else {
+                    roleBadge.className = 'flex items-center px-2.5 py-1.5 bg-[#5C3D2E] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
+                    roleText.textContent = 'ROLE: GUEST (PUBLIK)';
                 }
             }
 

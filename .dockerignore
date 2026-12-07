@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.github/
+.venv/
+venv/
+.env
+*.db
+*.db-wal
+*.db-shm
+IndoBERT/indoBERT_general/
+IndoBERT/indobert_general_final_old/
+Dataset/*_merged_tmp.csv
+*.log

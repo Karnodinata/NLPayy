@@ -1,91 +1,91 @@
 {
   "slang_map": {
+    "acses": "access",
+    "aja": "saja",
+    "aku": "saya",
+    "bener": "benar",
+    "bgt": "banget",
+    "blm": "belum",
+    "bln": "bulan",
+    "dg": "dengan",
+    "dgn": "dengan",
+    "dr": "dari",
+    "g": "tidak",
     "ga": "tidak",
     "gak": "tidak",
-    "ngga": "tidak",
-    "nggak": "tidak",
-    "tdk": "tidak",
-    "g": "tidak",
+    "gmn": "gimana",
+    "gtw": "tidak tahu",
+    "gw": "saya",
+    "ka": "kereta api",
     "kaga": "tidak",
     "kagak": "tidak",
-    "ndak": "tidak",
-    "yg": "yang",
-    "dgn": "dengan",
-    "dg": "dengan",
-    "sdh": "sudah",
-    "udh": "sudah",
-    "blm": "belum",
-    "bgt": "banget",
-    "bener": "benar",
-    "dr": "dari",
-    "utk": "untuk",
-    "aja": "saja",
-    "tp": "tapi",
-    "sy": "saya",
-    "aku": "saya",
-    "gw": "saya",
-    "lu": "kamu",
-    "knp": "kenapa",
-    "gmn": "gimana",
-    "kpn": "kapan",
-    "tlg": "tolong",
-    "pls": "tolong",
-    "kreta": "kereta",
-    "ka": "kereta api",
-    "bln": "bulan",
-    "thn": "tahun",
-    "tgl": "tanggal",
-    "tiket": "tiket",
-    "acses": "access",
     "kaiaccess": "kai access",
     "keles": "kali",
+    "knp": "kenapa",
+    "kpn": "kapan",
+    "kreta": "kereta",
     "kuple": "bego",
-    "gtw": "tidak tahu"
+    "lu": "kamu",
+    "ndak": "tidak",
+    "ngga": "tidak",
+    "nggak": "tidak",
+    "pls": "tolong",
+    "sdh": "sudah",
+    "sy": "saya",
+    "tdk": "tidak",
+    "tgl": "tanggal",
+    "thn": "tahun",
+    "tiket": "tiket",
+    "tlg": "tolong",
+    "tp": "tapi",
+    "udh": "sudah",
+    "utk": "untuk",
+    "yg": "yang"
   },
   "sentiment_weights": {
-    "nyaman": {
-      "intent": "praise",
-      "weight": 2.0
+    "ac mati": {
+      "intent": "complaint",
+      "weight": 2.8
     },
     "bersih": {
       "intent": "praise",
       "weight": 2.0
     },
-    "tepat waktu": {
-      "intent": "praise",
-      "weight": 2.5
+    "cara refund": {
+      "intent": "question",
+      "weight": 2.2
+    },
+    "cek dm": {
+      "intent": "suggestion",
+      "weight": 3.0
     },
     "delay": {
       "intent": "complaint",
       "weight": 2.5
     },
-    "rusak": {
-      "intent": "complaint",
-      "weight": 2.2
-    },
-    "ac mati": {
-      "intent": "complaint",
-      "weight": 2.8
-    },
     "kapan buka": {
       "intent": "question",
       "weight": 2.5
     },
-    "cara refund": {
+    "nape": {
       "intent": "question",
+      "weight": 3.0
+    },
+    "nyaman": {
+      "intent": "praise",
+      "weight": 2.0
+    },
+    "rusak": {
+      "intent": "complaint",
       "weight": 2.2
     },
     "tambah gerbong": {
       "intent": "suggestion",
       "weight": 2.5
     },
-    "cek dm": {
-      "intent": "suggestion",
-      "weight": 3.0
-    },
-    "nape": {
-      "intent": "question",
-      "weight": 3.0
+    "tepat waktu": {
+      "intent": "praise",
+      "weight": 2.5
     }
   }
 }

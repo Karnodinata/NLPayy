@@ -24,6 +24,11 @@ from backend.config import (
     GOLD_BENCHMARK_PATH,
     SAMPLE_ANALYSIS_PATH,
 )
+from backend.services.xai_service import (
+    explain_lexicon,
+    explain_naive_bayes,
+    explain_svm,
+)
 
 # Tambahkan direktori modul ke sys.path
 for p in [PROJECT_ROOT, LEXICON_DIR, NAIVE_BAYES_DIR, SVM_DIR, INDOBERT_DIR]:
@@ -96,6 +101,11 @@ def classify_text_single(text: str, model_name: str = "indobert") -> Dict[str, A
         if lc:
             try:
                 res = lc.score_comment_lexicon(text)
+                xai_toks = explain_lexicon(
+                    raw_text=text,
+                    evidence=res.get("evidence", []),
+                    is_sarcasm=bool(res.get("is_sarcasm", False)),
+                )
                 latency = (time.time() - t0) * 1000
                 return {
                     "model": "Custom Lexicon",
@@ -105,6 +115,7 @@ def classify_text_single(text: str, model_name: str = "indobert") -> Dict[str, A
                     "evidence": res.get("evidence", ""),
                     "is_sarcasm": res.get("is_sarcasm", False),
                     "probabilities": res.get("probabilities", {}),
+                    "xai_tokens": xai_toks,
                     "latency_ms": round(latency, 2),
                 }
             except Exception as e:
@@ -117,15 +128,24 @@ def classify_text_single(text: str, model_name: str = "indobert") -> Dict[str, A
         if nbc:
             try:
                 res = nbc.predict_sentiment(text, model_path=str(NB_MODEL_PATH))
+                cat = res.get("category", "praise")
+                xai_toks = explain_naive_bayes(
+                    raw_text=text,
+                    predicted_category=cat,
+                    clean_text_val=res.get("clean_text"),
+                    is_sarcasm=bool(res.get("is_sarcasm", False)),
+                    sarcasm_note=str(res.get("sarcasm_note") or ""),
+                )
                 latency = (time.time() - t0) * 1000
                 return {
                     "model": "Complement Naive Bayes",
-                    "category": res.get("category", "praise"),
+                    "category": cat,
                     "confidence": res.get("confidence", 0.5),
                     "clean_text": res.get("clean_text", text),
                     "evidence": res.get("sarcasm_note", ""),
                     "is_sarcasm": res.get("is_sarcasm", False),
                     "probabilities": res.get("probabilities", {}),
+                    "xai_tokens": xai_toks,
                     "latency_ms": round(latency, 2),
                 }
             except Exception as e:
@@ -138,15 +158,24 @@ def classify_text_single(text: str, model_name: str = "indobert") -> Dict[str, A
         if svmc:
             try:
                 res = svmc.predict_sentiment_svm(text, model_path=str(SVM_MODEL_PATH))
+                cat = res.get("category", "praise")
+                xai_toks = explain_svm(
+                    raw_text=text,
+                    predicted_category=cat,
+                    clean_text_val=res.get("clean_text"),
+                    is_sarcasm=bool(res.get("is_sarcasm", False)),
+                    sarcasm_note=str(res.get("sarcasm_note") or ""),
+                )
                 latency = (time.time() - t0) * 1000
                 return {
                     "model": "SVM (LinearSVC)",
-                    "category": res.get("category", "praise"),
+                    "category": cat,
                     "confidence": res.get("confidence", 0.5),
                     "clean_text": res.get("clean_text", text),
                     "evidence": res.get("sarcasm_note", ""),
                     "is_sarcasm": res.get("is_sarcasm", False),
                     "probabilities": res.get("probabilities", {}),
+                    "xai_tokens": xai_toks,
                     "latency_ms": round(latency, 2),
                 }
             except Exception as e:
@@ -158,7 +187,7 @@ def classify_text_single(text: str, model_name: str = "indobert") -> Dict[str, A
         ibc = get_indobert_classifier()
         if ibc:
             try:
-                res = ibc.predict_sentiment_indobert(text, model_dir=str(INDOBERT_MODEL_DIR))
+                res = ibc.predict_sentiment_indobert(text, model_dir=str(INDOBERT_MODEL_DIR), include_xai=True)
                 latency = (time.time() - t0) * 1000
                 return {
                     "model": "IndoBERT (Fine-Tuned)",
@@ -168,6 +197,7 @@ def classify_text_single(text: str, model_name: str = "indobert") -> Dict[str, A
                     "evidence": "",
                     "is_sarcasm": False,
                     "probabilities": res.get("probabilities", {}),
+                    "xai_tokens": res.get("xai_tokens", []),
                     "latency_ms": round(latency, 2),
                 }
             except Exception as e:
@@ -254,7 +284,7 @@ def classify_batch_texts(
 
     for m_key in norm_models:
         if m_key == "indobert" and ibc:
-            batch_bert = ibc.predict_batch_indobert(texts, model_dir=str(INDOBERT_MODEL_DIR), batch_size=32)
+            batch_bert = ibc.predict_batch_indobert(texts, model_dir=str(INDOBERT_MODEL_DIR), batch_size=32, include_xai=True)
             model_predictions_cache["indobert"] = [
                 {
                     "model": "IndoBERT (Fine-Tuned)",
@@ -264,6 +294,7 @@ def classify_batch_texts(
                     "clean_text": r.get("clean_text", texts[idx]),
                     "evidence": "",
                     "is_sarcasm": False,
+                    "xai_tokens": r.get("xai_tokens", []),
                 }
                 for idx, r in enumerate(batch_bert)
             ]
@@ -279,6 +310,7 @@ def classify_batch_texts(
                     "clean_text": res.get("clean_text", t),
                     "evidence": res.get("evidence", ""),
                     "is_sarcasm": res.get("is_sarcasm", False),
+                    "xai_tokens": res.get("xai_tokens", []),
                 })
             model_predictions_cache[m_key] = model_results
 
@@ -296,6 +328,24 @@ def classify_batch_texts(
 
         primary_pred = comment_preds.get(active_primary) or list(comment_preds.values())[0]
 
+        # Hitung skor ketidakpastian (1 - margin antara probabilitas top-1 dan top-2) untuk Active Learning
+        probs_vals = sorted([float(v) for v in (primary_pred.get("probabilities") or {}).values()], reverse=True)
+        if len(probs_vals) >= 2:
+            margin = max(0.0, min(1.0, probs_vals[0] - probs_vals[1]))
+            uncertainty_score = round(1.0 - margin, 4)
+        else:
+            uncertainty_score = round(max(0.0, 1.0 - float(primary_pred.get("confidence", 0.5))), 4)
+
+        # Hitung skor ketidaksepakatan antar-model (proporsi model yang berbeda dari mayoritas)
+        pred_cats = [p.get("category", "") for p in comment_preds.values() if p.get("category")]
+        if len(pred_cats) >= 2:
+            maj_count = max(pred_cats.count(c) for c in set(pred_cats))
+            disagreement_score = round(1.0 - (maj_count / len(pred_cats)), 4)
+        else:
+            disagreement_score = 0.0
+
+        any_sarcasm = any(bool(p.get("is_sarcasm")) for p in comment_preds.values())
+
         item = {
             "id": f"#{i+1:04d}",
             "username": f"@user_{1000 + (i % 899)}",
@@ -307,7 +357,11 @@ def classify_batch_texts(
             "probabilities": primary_pred.get("probabilities", {}),
             "model": primary_pred.get("model", active_primary),
             "evidence": primary_pred.get("evidence", ""),
-            "is_sarcasm": primary_pred.get("is_sarcasm", False),
+            "is_sarcasm": primary_pred.get("is_sarcasm", False) or any_sarcasm,
+            "xai_tokens": primary_pred.get("xai_tokens", []),
+            "xai_by_model": {mk: mp.get("xai_tokens", []) for mk, mp in comment_preds.items()},
+            "uncertainty_score": uncertainty_score,
+            "disagreement_score": disagreement_score,
             # Multi-model dictionary lengkap untuk dropdown switch di frontend
             "predictions": comment_preds,
         }

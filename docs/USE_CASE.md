@@ -2,18 +2,20 @@
 ## Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi Komentar YouTube (NLPayy)
 
 - **Judul Tugas Akhir**: *Rekayasa Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi Komentar Kebijakan dan Politik YouTube untuk Analisis Opini PT Ivonesia Solusi Data*
-- **Mitra Industri**: PT Ivonesia Solusi Data (Ivosights)
-- **Arsitektur**: *Decoupled API-First Web Architecture* (Backend Python FastAPI + Frontend HTML/Tailwind CSS/JavaScript + Penyimpanan Berkas CSV/JSON)
-- **Versi**: 3.0.0 (Selaras Proposal Resmi TA & Implementasi Aktual)
+- **Program Studi & Skema**: D4 Teknologi Rekayasa Perangkat Lunak (Politeknik Negeri Subang) — **Skema 2: AI/Data Mining**
+- **Mitra Studi Observasi & Validasi R&D**: PT Ivonesia Solusi Data (Ivosights)
+- **Arsitektur**: FastAPI + PostgreSQL (Supabase) / SQLite Fallback + JWT 3-Role RBAC + Web UI
+- **Versi**: 4.0.0
 
 ---
 
-## 1. Definisi Aktor Sistem
+## 1. Definisi Aktor Sistem (3-Role RBAC)
 
 | No | Aktor | Deskripsi Peran | Hak Akses Utama |
 | :---: | :--- | :--- | :--- |
-| **1** | **User (Analis / Peneliti / Publik)** | Pengguna yang menguji dan membandingkan performa klasifikasi intensi komentar YouTube atau berkas CSV. | - Akses `ingestion.html` (scrape URL YouTube, unggah CSV, unduh Gold Dataset, pilih 1–4 model).<br>- Akses `analytics.html` (distribusi 4 intensi, matriks benchmark Gold Standard + Kappa + RAM, filter tabel keluhan, cetak laporan PDF).<br>- Mengirim koreksi label (*Human-in-the-Loop*). |
-| **2** | **Admin (Knowledge Engineer)** | Pengelola kamus pengetahuan, verifikator koreksi HITL, dan pengelola pelatihan ulang model ML. | - Mewarisi seluruh hak akses **User**.<br>- Akses `admin.html` untuk CRUD kamus slang & bobot sentimen.<br>- Verifikasi (*approve/reject*) antrean koreksi HITL.<br>- Memicu *background retraining* model Naive Bayes & SVM. |
+| **1** | **Viewer (`viewer`)** | Pengamat mitra atau penguji yang meninjau hasil komparasi dan eksperimen secara *read-only*. | - Login JWT (`login.html`) atau eksplorasi tamu.<br>- Melihat matriks benchmark Gold Standard 2.000 data, hasil XAI, dan Experiment Registry.<br>- Tidak diizinkan mengirim koreksi HITL atau mengakses fungsi mutasi Admin (ditolak HTTP 403). |
+| **2** | **Analyst / Reviewer (`analyst`)** | Analis data opini yang mengekstrak komentar, menganalisis hasil XAI, dan melakukan koreksi HITL. | - Mewarisi seluruh akses baca **Viewer**.<br>- Menjalankan scraping komentar YouTube & unggah CSV (`ingestion.html`).<br>- Mengaktifkan pengurutan **Active Learning**, mengirim koreksi label HITL (`POST /api/feedback`), dan mengekspor laporan PDF A4, CSV, serta Excel (`analytics.html`). |
+| **3** | **Administrator (`admin`)** | Pengelola basis pengetahuan leksikon, verifikator antrean HITL, dan pengelola eksperimen model. | - Mewarisi seluruh hak akses **Analyst**.<br>- Akses penuh `admin.html`: persetujuan/penolakan antrean HITL, CRUD kamus slang & bobot sentimen *zero-downtime*, manajemen akun RBAC (`/api/admin/users`), pemicu *background retraining*, serta inspeksi Experiment Registry (Confusion Matrix 4x4, Ablation Study, McNemar's Test). |
 
 ---
 
@@ -21,119 +23,70 @@
 
 ```mermaid
 flowchart LR
-    User([User: Analis / Peneliti])
-    Admin([Admin: Knowledge Engineer])
+    Viewer(["Viewer (Read-Only)"])
+    Analyst(["Analyst / Reviewer"])
+    Admin(["Administrator"])
 
-    subgraph Sistem_NLPayy["Sistem Web Komparasi NLP (NLPayy — FastAPI + Web UI)"]
-        subgraph AuthGateway["Auth Gateway (login.html)"]
-            UC00((UC-00: Pemilihan Peran Akses))
-        end
-
-        subgraph Page1["Page 1: Data Ingestion & Config (ingestion.html)"]
-            UC01((UC-01: Ingesti Data - YouTube URL / Upload CSV))
-            UC02((UC-02: Konfigurasi Mode Algoritma 1-4 Model))
-        end
-
-        subgraph Page2["Page 2: Analytics Dashboard & Report (analytics.html)"]
-            UC03((UC-03: Visualisasi Distribusi 4 Intensi))
-            UC04((UC-04: Filter Tabel Keluhan & Sarkasme))
-            UC05((UC-05: Komparasi Matriks Benchmark Gold Standard))
-            UC06((UC-06: Cetak / Export Laporan PDF A4))
-            UC07((UC-07: Submit Koreksi Label HITL))
-        end
-
-        subgraph AdminPanel["Panel Admin (admin.html)"]
-            UC08((UC-08: Kelola Kamus Slang & Bobot Sentimen))
-            UC09((UC-09: Verifikasi Antrean Koreksi HITL))
-            UC10((UC-10: Trigger Background Retraining NB & SVM))
-        end
-
-        subgraph BackendService["FastAPI AI Engine (REST API)"]
-            PREP((Preprocessing & Normalisasi Slang))
-            SARC((Contextual Sarcasm Detection))
-            INFER((Multi-Model Inference: Lexicon, NB, SVM, IndoBERT))
-        end
-
-        UC00 -.->|redirect| Page1
-        UC01 -.->|include| PREP
-        UC02 -.->|include| INFER
-        INFER -.->|extend| SARC
+    subgraph NLPayy["Sistem Web Komparasi Multi-Model NLP (NLPayy)"]
+        UC00(("UC-00: Autentikasi JWT 3-Role RBAC"))
+        UC01(("UC-01: Ingesti YouTube URL / CSV"))
+        UC02(("UC-02: Inferensi Multi-Model & XAI Token"))
+        UC03(("UC-03: Inspeksi Benchmark & Uji Statistik"))
+        UC04(("UC-04: Audit Active Learning & Koreksi HITL"))
+        UC05(("UC-05: Ekspor Laporan PDF / CSV / Excel"))
+        UC06(("UC-06: CRUD Kamus Leksikon Dinamis"))
+        UC07(("UC-07: Verifikasi Antrean HITL"))
+        UC08(("UC-08: Background Retraining & Experiment Registry"))
+        UC09(("UC-09: Manajemen Akun Pengguna RBAC"))
     end
 
-    User --> UC00 & UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07
-    Admin --> UC00 & UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10
+    Viewer --> UC00 & UC02 & UC03
+    Analyst --> UC00 & UC01 & UC02 & UC03 & UC04 & UC05
+    Admin --> UC00 & UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09
 ```
 
 ---
 
-## 3. Spesifikasi Use Case (UC-00 s/d UC-10)
+## 3. Spesifikasi Use Case Utama (UC-00 s/d UC-09)
 
-### UC-00: Pemilihan Peran Akses (`login.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Aktor memilih tab *Guest* atau *Admin*, menyimpan status sesi pada `sessionStorage`, lalu diarahkan ke `ingestion.html`.
+### UC-00: Autentikasi JWT & Pemilihan Peran RBAC (`login.html`)
+- **Aktor**: Viewer, Analyst, Admin.
+- **Alur Utama**: Aktor memilih peran akses, memasukkan username dan kata sandi, lalu sistem memvalidasi hash `bcrypt` melalui `POST /api/auth/login` terhadap tabel `users` di PostgreSQL Supabase dan menerbitkan token Bearer JWT HS256.
+- **Alur Alternatif**: Kata sandi salah -> backend mengembalikan HTTP `401 Unauthorized` dan menampilkan pesan penolakan.
 
 ### UC-01: Ingesti Data — YouTube URL Scraping atau Upload CSV (`ingestion.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**:
-  1. Pada tab **URL Scraping YouTube**: Aktor memasukkan URL video/shorts YouTube publik, memilih kuota komentar (`limit`) serta urutan (`top` / `newest`), lalu klik *Eksekusi Penarikan (Scrape)*. Frontend memanggil `POST /api/scrape` dan menampilkan pratinjau komentar asli.
-  2. Pada tab **Batch Upload CSV**: Aktor dapat mengunduh dataset acuan Gold Standard (`GET /api/dataset/download` — 2.000 baris) atau mengunggah berkas `.csv` lokal untuk dilihat pratinjaunya.
-- **Alur Alternatif**: URL YouTube tidak valid atau kolom komentar dimatikan -> sistem menampilkan pesan galat tanpa data dummy.
+- **Aktor**: Analyst, Admin.
+- **Alur Utama**: Aktor menarik komentar asli video YouTube publik melalui `POST /api/scrape` (dilengkapi retry 3x) atau mengunggah berkas CSV. Saat lanjut ke analisis, data hasil pratinjau dikirim via `scraped_items` (`mode="live_cached"`) agar bebas *double-scraping*.
 
-### UC-02: Konfigurasi Mode Algoritma (`ingestion.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Aktor memilih mode *Single Model* atau *Benchmark Mode* (mencentang 1 hingga 4 model: Custom Lexicon, Complement Naive Bayes, SVM LinearSVC, IndoBERT), lalu klik *Mulai Analisis & Buka Dashboard*. Frontend mengirim `POST /api/analyze` ke FastAPI, menyimpan hasil di `sessionStorage`, dan membuka `analytics.html`.
+### UC-02: Inferensi Multi-Model & Explainable AI Tingkat Token (`ingestion.html` -> `analytics.html`)
+- **Aktor**: Viewer, Analyst, Admin.
+- **Alur Utama**: Sistem menjalankan prediksi pada 1–4 model (*Lexicon, Complement NB, LinearSVC, IndoBERT*), menghitung atribusi kata pemicu (`xai_tokens`), skor ketidakpastian, dan skor ketidaksepakatan antar-model, menyimpan sesi ke `analysis_sessions` & `comment_predictions`, lalu menyorot kata pemicu di tabel `analytics.html`.
 
-### UC-03: Visualisasi Distribusi 4 Intensi (`analytics.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Halaman merender 4 kartu KPI dan diagram donat SVG interaktif yang menunjukkan jumlah serta persentase kelas `complaint`, `praise`, `question`, dan `suggestion`.
+### UC-03: Inspeksi Matriks Benchmark Gold Standard & Uji Statistik (`analytics.html`, `admin.html`)
+- **Aktor**: Viewer, Analyst, Admin.
+- **Alur Utama**: Pengguna meninjau perbandingan 4 model pada 2.000 *unseen gold test set* (Accuracy, Macro F1, Cohen's Kappa, Latency, RAM/VRAM), heatmap **Confusion Matrix 4x4**, tabel **Ablation Study**, dan *p-value* **McNemar's Test**.
 
-### UC-04: Filter Tabel Keluhan Prioritas & Sarkasme (`analytics.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Aktor memfilter komentar berdasarkan kategori (default `COMPLAINT`), kata kunci/username, dan slider ambang *confidence*, serta melihat *evidence tokens* dan lencana `SARKASME` bila terdeteksi.
+### UC-04: Audit Active Learning & Pengiriman Koreksi HITL (`analytics.html`)
+- **Aktor**: Analyst, Admin.
+- **Alur Utama**: Aktor mengaktifkan tombol `ACTIVE LEARNING: ON` untuk mengurutkan komentar paling ambigu/beda pendapat antar-model ke baris teratas, lalu mengirim koreksi label ground-truth melalui `POST /api/feedback` (dengan header Bearer JWT) ke tabel `hitl_reviews`.
+- **Alur Alternatif**: Jika `Viewer` mencoba membuka/mengirim koreksi -> sistem menolak akses sesuai aturan RBAC (`403 Forbidden`).
 
-### UC-05: Komparasi Matriks Benchmark Gold Standard (`analytics.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Halaman mengambil hasil evaluasi resmi dari `GET /api/benchmark` (`Dataset/gold_benchmark_results.json`, $N = 2.000$) dan menampilkan perbandingan berdampingan 4 model mencakup **Accuracy, Macro F1-Score, Cohen's Kappa ($\kappa$), Latency (ms/teks), dan konsumsi RAM (MB)**.
+### UC-05: Ekspor Laporan Multi-Format (`analytics.html`)
+- **Aktor**: Analyst, Admin.
+- **Alur Utama**: Aktor memilih dropdown *Export Laporan* untuk mengunduh laporan dalam bentuk **PDF A4 siap cetak**, **CSV UTF-8 BOM**, atau **Excel (`.xls`)**.
 
-### UC-06: Cetak / Export Laporan PDF A4 (`analytics.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Aktor menekan tombol *Export Laporan PDF*, sistem menyusun dokumen formal A4 berisi tabel matriks benchmark 4 model (Accuracy, Precision/Recall, Macro F1, Kappa, Latency, RAM) dan lampiran data komentar, lalu memicu dialog cetak `window.print()`.
-
-### UC-07: Submit Koreksi Label HITL (`analytics.html`)
-- **Aktor**: User, Admin.
-- **Alur Utama**: Aktor klik tombol *Koreksi* pada baris komentar yang prediksinya keliru, memilih label ground-truth dari 4 kelas + catatan opsional, lalu mengirim ke `POST /api/feedback` untuk dicatat ke `Dataset/feedback_dataset.csv` dengan status `pending`.
-
-### UC-08: Kelola Kamus Leksikon & Slang Map (`admin.html`)
+### UC-06: Kelola Kamus Leksikon Dinamis Zero-Downtime (`admin.html`)
 - **Aktor**: Admin.
-- **Alur Utama**: Admin menambah, mengubah, atau menghapus entri `slang_map` dan `sentiment_weights` melalui `/api/admin/lexicon/*` yang tersimpan di `Dataset/lexicon_dictionary.json`.
+- **Alur Utama**: Admin menambah, memperbarui, atau menghapus entri `slang` dan `sentiment` melalui `/api/admin/lexicon/*` yang langsung tersimpan di tabel `lexicon_terms` PostgreSQL Supabase dan memperbarui kamus di memori runtime.
 
-### UC-09: Verifikasi Antrean Koreksi HITL (`admin.html`)
+### UC-07: Verifikasi Antrean Koreksi HITL (`admin.html`)
 - **Aktor**: Admin.
-- **Alur Utama**: Admin meninjau daftar koreksi `pending` dari `GET /api/admin/feedback-queue`, lalu menyetujui (`approved`) atau menolak (`rejected`) melalui `POST /api/admin/feedback-verify`.
+- **Alur Utama**: Admin meninjau antrean `hitl_reviews` yang diurutkan berdasarkan prioritas Active Learning (`GET /api/admin/feedback-queue?sort_by=priority`) dan menyetujui (`approved`) atau menolak (`rejected`) koreksi.
 
-### UC-10: Trigger Background Retraining NB & SVM (`admin.html`)
+### UC-08: Trigger Background Retraining & Pencatatan Experiment Registry (`admin.html`)
 - **Aktor**: Admin.
-- **Alur Utama**: Admin memicu `POST /api/admin/retrain` untuk melatih ulang model Naive Bayes dan SVM pada gabungan korpus utama (`dataset_general_corpus.csv`) + koreksi HITL berstatus `approved` secara asinkron di background thread, sambil memantau progres via `GET /api/admin/retrain-status`.
+- **Alur Utama**: Admin memicu `POST /api/admin/retrain` untuk melatih ulang Complement NB dan LinearSVC di background thread menggunakan korpus utama + koreksi HITL `approved`, mengevaluasi hasilnya pada 2.000 *unseen gold test set*, dan mencatat Confusion Matrix 4x4 baru ke tabel `experiment_runs`.
 
----
-
-## 4. Activity Diagram Utama
-
-```mermaid
-stateDiagram-v2
-    [*] --> IngestionPage: Buka ingestion.html
-    IngestionPage --> InputSource: Pilih Sumber Data
-    state InputSource <<choice>>
-    InputSource --> YouTubeScrape: URL YouTube -> POST /api/scrape
-    InputSource --> UploadCSV: Unggah CSV Lokal
-    YouTubeScrape --> PilihModel
-    UploadCSV --> PilihModel
-    PilihModel --> AnalyzeAPI: Klik Mulai Analisis -> POST /api/analyze
-    AnalyzeAPI --> AnalyticsPage: Buka analytics.html
-    AnalyticsPage --> LoadBenchmark: GET /api/benchmark (Gold 2.000)
-    LoadBenchmark --> Visualisasi: Donut Chart, Matriks Kappa/Latency/RAM, Tabel Komentar
-    Visualisasi --> ExportPDF: Cetak Laporan A4 (window.print)
-    Visualisasi --> SubmitHITL: Koreksi Label -> POST /api/feedback
-    ExportPDF --> [*]
-    SubmitHITL --> [*]
-```
+### UC-09: Manajemen Akun Pengguna RBAC (`/api/admin/users`)
+- **Aktor**: Admin.
+- **Alur Utama**: Admin melihat daftar pengguna atau mendaftarkan/memperbarui peran akun pengguna (`viewer`, `analyst`, `admin`) melalui endpoint terproteksi `GET/POST /api/admin/users`.

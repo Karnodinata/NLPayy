@@ -2,155 +2,77 @@
 ## NLPayy: Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi Komentar YouTube
 
 - **Judul Tugas Akhir**: *Rekayasa Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi Komentar Kebijakan dan Politik YouTube untuk Analisis Opini PT Ivonesia Solusi Data*
-- **Skema**: Tugas Akhir Berbasis Mitra Industri (S1 Teknik Informatika)
-- **Mitra Industri**: PT Ivonesia Solusi Data (Ivosights) — Jl. Tebet Raya No. 62, Tebet Timur, Jakarta Selatan 12820
-- **Penanggung Jawab Mitra**: Hanif Hamzah (Manager Human Capital) & Tim Cakradata (validasi data primer)
+- **Program Studi & Skema**: D4 Teknologi Rekayasa Perangkat Lunak (Politeknik Negeri Subang) — **Skema 2: AI/Data Mining**
+- **Mitra Studi Observasi & Validasi R&D**: PT Ivonesia Solusi Data (Ivosights) — Jl. Tebet Raya No. 62, Tebet Timur, Jakarta Selatan 12820
+- **Penanggung Jawab Mitra**: Hanif Hamzah (Manager Human Capital) & Tim Cakradata
 - **Metodologi Pengembangan**: CRISP-DM (*Cross-Industry Standard Process for Data Mining*)
-- **Pola Arsitektur**: *Decoupled / API-First Web Architecture*
-  - **Backend AI Engine & REST API**: Python 3.11 + FastAPI + Uvicorn (Scikit-Learn, PyTorch, Transformers, Psutil, `youtube-comment-downloader`)
-  - **Antarmuka Web (Frontend)**: HTML5, Tailwind CSS, JavaScript (Vanilla Modular Pages)
-  - **Penyimpanan Data**: Berbasis Berkas Terstruktur (`CSV` & `JSON`) + Artefak Model (`.joblib` & PyTorch Weights)
-- **Versi**: 3.0.0 (Diselaraskan dengan Proposal Resmi TA & Implementasi Aktual)
-- **Status**: Active Development (Infrastruktur Lokal — Tahap Pengembangan)
+- **Pola Arsitektur**: *Production-Ready Layered REST API Web Architecture*
+  - **Backend AI Engine & Keamanan**: Python 3.11 + FastAPI + SQLAlchemy 2.x + JWT (`bcrypt` + HS256, 3-Role RBAC)
+  - **Basis Data Relasional**: PostgreSQL Cloud (Supabase Session Pooler) + Fallback Otomatis SQLite Lokal (WAL mode)
+  - **Antarmuka Web (Frontend)**: HTML5, Tailwind CSS, JavaScript Modular (`login.html`, `ingestion.html`, `analytics.html`, `admin.html`)
+  - **DevOps & Pengujian**: Docker, GitHub Actions CI, Pytest (`82%` coverage), Locust Load Testing, ISO/IEC/IEEE 29119-3, & UAT/SUS
+- **Versi**: 4.0.0 (Selaras Dokumen Usulan T-01 Revisi & Implementasi Produksi)
 
 ---
 
-## 1. Executive Summary & Latar Belakang Masalah
+## 1. Executive Summary & Bukti Masalah Kuantitatif
 
-### 1.1 Bukti Masalah di Lingkungan Mitra (PT Ivonesia Solusi Data / Ivosights)
-PT Ivonesia Solusi Data (Ivosights) bergerak di bidang analitik data, *social listening*, dan pemantauan media digital. Penelitian tugas akhir ini memanfaatkan lingkungan kerja mitra sebagai sarana studi observasi ilmiah secara objektif dan mandiri. Berdasarkan observasi selama aktivitas magang, analisis percakapan publik pada kolom komentar kebijakan pemerintah dan isu politik di YouTube memiliki kompleksitas linguistik tinggi:
-1. **Bahasa Tidak Baku (*Slang*) & Singkatan Ekstrem**: Pergeseran istilah gaul, elongasi huruf (*parahhhh*), dan singkatan percakapan internet Indonesia.
-2. **Variasi Dimensi Intensi Opini**: Pemetaan sentimen polaritas standar saja tidak cukup; dibutuhkan pemetaan intensi ke dalam 4 kelas (`complaint`, `praise`, `question`, `suggestion`).
-3. **Ekspresi Sarkasme & Ironi Kontekstual**: Pujian semu yang disandingkan dengan kritik kebijakan/krisis publik sehingga kerap mengaburkan polaritas sentimen sebenarnya.
-4. **Kebutuhan Evaluasi *Trade-Off* Lintas Paradigma di Infrastruktur Lokal**: Dibutuhkan komparasi objektif antara pendekatan berbasis aturan (*Lexicon-Based*), *machine learning* klasik (*Naive Bayes*, *SVM*), dan *deep learning* (*IndoBERT*) dari sisi akurasi, reliabilitas kesepakatan (*Cohen's Kappa*), waktu inferensi (*latency*), serta efisiensi konsumsi memori (*RAM*).
+### 1.1 Temuan Pra-Observasi di Lingkungan Mitra (PT Ivonesia Solusi Data / Ivosights)
+Penelitian ini memanfaatkan lingkungan kerja PT Ivonesia Solusi Data secara objektif sebagai mitra studi komparasi dan validasi R&D independen. Berdasarkan pra-pengujian empiris pada **2.000 sampel komentar organik YouTube** (termasuk sub-domain kebijakan pemerintah dan isu politik), ditemukan tiga permasalahan kuantitatif utama:
+1. **Tingginya Kompleksitas Bahasa Non-Baku & Sarkasme**: Sebanyak **84,20%** (1.684/2.000) komentar mengandung kosakata informal/slang, **18,65%** menggunakan tanda baca ekspresif atau kapitalisasi non-baku, dan **7,90%** mengandung indikasi sarkasme/satire. Pada sub-domain kebijakan dan politik, panjang rata-rata mencapai **18,66 kata/komentar** dan didominasi keluhan (**53,15%**).
+2. **Tingginya Error Metode Baseline**: Pendekatan *Custom Lexicon-Based* pada 2.000 *unseen holdout test set* hanya mencapai akurasi **55,05%** (tingkat kesalahan **44,95%**, Cohen's Kappa **0,4005**), dengan performa terendah pada keluhan implisit (F1 **43,27%**) dan pujian sarkastik (F1 **45,41%**).
+3. **Trade-Off Akurasi vs Biaya Komputasi & Transparansi**: *IndoBERT* meningkatkan akurasi menjadi **67,45%** (Macro F1 **67,22%**), namun menyita **630,44 MB** RAM (+**616,93 MB** VRAM) dan latensi **19,39 ms/teks**—sekitar 26 kali lebih berat dibandingkan *Complement Naive Bayes* (akurasi **68,30%**, RAM **24,27 MB**, latensi **4,31 ms/teks**).
 
 ### 1.2 Visi & Solusi Produk
-NLPayy merekayasa sistem aplikasi web berbasis metodologi **CRISP-DM** dengan arsitektur **REST API (FastAPI)** dan antarmuka web modern yang terdiri atas **4 tampilan terpadu**:
-- **Auth Gateway (`login.html`)**: Pemilihan peran akses (*Guest/Analis* vs *Admin/Knowledge Engineer*) untuk memisahkan alur kerja analisis dan panel audit data.
-- **Page 1 — Data Ingestion & Algorithm Config (`ingestion.html`)**: Penarikan komentar YouTube publik secara langsung (*live scraping* via URL) atau unggah berkas CSV (termasuk unduh dataset acuan Gold Standard 2.000 data), disertai pemilihan model tunggal atau mode komparasi 4 model.
-- **Page 2 — Analytics Dashboard & Report (`analytics.html`)**: Visualisasi distribusi 4 intensi (diagram donat & kartu KPI), matriks komparasi 4 model berbasis Gold Standard 2.000 data (Accuracy, Macro F1, Cohen's Kappa, Latency, RAM), tabel keluhan prioritas & indikator sarkasme, koreksi *Human-in-the-Loop (HITL)*, serta cetak laporan A4 (*Export PDF*).
-- **Panel Admin HITL & Knowledge Base (`admin.html`)**: Manajemen kamus leksikon dinamis (`slang_map` dan bobot sentimen), verifikasi koreksi label pengguna (`feedback_dataset.csv`), serta pemicu pelatihan ulang (*background retraining*) model Naive Bayes dan SVM.
+NLPayy menyediakan platform web komparasi multi-model NLP terintegrasi yang menggabungkan:
+- **Gerbang Autentikasi JWT & 3-Role RBAC (`login.html`)**: Pemisahan hak akses server-side antara *Viewer* (read-only), *Analyst* (ingesti, analisis, koreksi HITL, ekspor), dan *Admin* (verifikasi HITL, kamus leksikon, user management, retraining).
+- **Akuisisi Data & Konfigurasi Model (`ingestion.html`)**: Penarikan komentar YouTube publik (dengan *retry* otomatis & *caching* anti double-scrape) atau unggah CSV massal untuk 1 hingga 4 model sekaligus.
+- **Dashboard Analitik, XAI & Active Learning (`analytics.html`)**: Pengalih model dinamis, **Explainable AI (XAI)** tingkat token pada keempat paradigma NLP, tombol **Active Learning** untuk mengurutkan komentar paling ambigu/beda pendapat antar-model, koreksi HITL ke PostgreSQL Supabase, serta ekspor laporan **PDF A4, CSV UTF-8, dan Excel (`.xls`)**.
+- **Panel Admin, Retraining Forge & Experiment Registry (`admin.html`)**: CRUD kamus leksikon *zero-downtime*, persetujuan antrean HITL, pelatihan ulang asinkron NB & SVM, serta **Experiment Registry** interaktif yang menyajikan heatmap **Confusion Matrix 4x4**, **Ablation Study**, dan **McNemar's Test**.
 
 ---
 
-## 2. Kategori Klasifikasi (4 Intensi + Indikator Sarkasme)
+## 2. Taksonomi Klasifikasi (4 Intensi + Indikator Sarkasme)
 
 | Kategori | Definisi & Cakupan | Contoh Komentar YouTube |
 | :--- | :--- | :--- |
-| **`complaint`** | Keluhan, kritik kebijakan, protes publik, ketidakpuasan, makian, serta sarkasme/ironi. | *"Keren banget harga beras melambung tinggi, makasih ya pak bikin rakyat puasa tiap hari!"* |
-| **`praise`** | Pujian tulus, apresiasi kinerja/program, dukungan positif, dan harapan baik. | *"Kebijakan subsidi tepat sasaran ini patut diapresiasi, sangat membantu masyarakat kecil."* |
-| **`question`** | Pertanyaan informasi faktual (aturan, jadwal berlaku, prosedur, data teknis). | *"Kapan aturan baru efisiensi anggaran ini mulai berlaku secara resmi di daerah?"* |
-| **`suggestion`** | Saran, usulan konstruktif, rekomendasi perbaikan kebijakan/layanan. | *"Sebaiknya pemerintah melakukan audit transparansi anggaran sebelum menaikkan pajak."* |
+| **`complaint`** | Keluhan, kritik kebijakan, protes publik, ketidakpuasan, serta sarkasme/ironi kontekstual. | *"Keren banget harga beras melambung tinggi, makasih ya pak bikin rakyat puasa tiap hari!"* |
+| **`praise`** | Pujian tulus, apresiasi kinerja/program, dukungan positif, dan harapan konstruktif. | *"Kebijakan subsidi tepat sasaran ini patut diapresiasi, sangat membantu masyarakat kecil."* |
+| **`question`** | Pertanyaan informasi faktual (aturan, jadwal berlaku, prosedur, atau klarifikasi teknis). | *"Kapan aturan baru efisiensi anggaran ini mulai berlaku secara resmi di daerah?"* |
+| **`suggestion`** | Saran, usulan konstruktif, dan rekomendasi perbaikan kebijakan/layanan publik. | *"Sebaiknya pemerintah melakukan audit transparansi anggaran sebelum menaikkan pajak."* |
 
 ---
 
-## 3. Alur Proses CRISP-DM & Arsitektur Sistem
+## 3. Peran Pengguna (3-Role RBAC Berbasis JWT)
 
-```mermaid
-graph TD
-    subgraph User_Layer["Pengguna / Peneliti (Web Browser)"]
-        P0["Auth Gateway (login.html)<br>Guest vs Admin"]
-        P1["Page 1: Data Ingestion (ingestion.html)<br>YouTube URL Scrape / Upload CSV + Pilih Model"]
-        P2["Page 2: Analytics & Benchmark (analytics.html)<br>Distribusi Intensi, Matriks 4 Model, HITL, Export PDF"]
-        PAdmin["Panel Admin (admin.html)<br>Kamus Dinamis, Verifikasi HITL, Background Retrain"]
-    end
-
-    subgraph Backend_FastAPI["REST API Service (Python 3.11 + FastAPI)"]
-        API_Scrape["POST /api/scrape<br>YouTube Live Comment Extractor"]
-        API_Infer["POST /api/classify & /api/analyze<br>Preprocessing + Multi-Model Inference"]
-        API_Bench["GET /api/benchmark<br>Metrik Gold Standard (Kappa, Latency, RAM)"]
-        API_HITL["POST /api/feedback & /api/admin/feedback-*<br>Human-in-the-Loop Audit"]
-        API_Lex["GET/POST/DELETE /api/admin/lexicon/*<br>Dynamic Knowledge Base"]
-        API_Retrain["POST /api/admin/retrain<br>Background Training NB & SVM"]
-    end
-
-    subgraph Storage["Penyimpanan Berkas (CSV / JSON / Model)"]
-        F_Gold[("gold_standard_testset.csv (2.000)<br>gold_benchmark_results.json")]
-        F_Corpus[("dataset_general_corpus.csv<br>(Korpus Pelatihan)")]
-        F_FB[("feedback_dataset.csv<br>lexicon_dictionary.json")]
-        F_Model[("model_naive_bayes.joblib<br>model_svm.joblib<br>indobert_general_final/")]
-    end
-
-    P0 --> P1
-    P1 -->|HTTP/JSON| API_Scrape
-    P1 -->|HTTP/JSON| API_Infer
-    P2 -->|HTTP/JSON| API_Bench
-    P2 -->|HTTP/JSON| API_HITL
-    PAdmin -->|HTTP/JSON| API_HITL
-    PAdmin -->|HTTP/JSON| API_Lex
-    PAdmin -->|HTTP/JSON| API_Retrain
-
-    API_Bench --> F_Gold
-    API_Infer --> F_Model
-    API_HITL --> F_FB
-    API_Lex --> F_FB
-    API_Retrain --> F_Corpus
-    API_Retrain --> F_Model
-```
+| Peran (Role) | Akun Default | Hak Akses & Wewenang |
+| :--- | :--- | :--- |
+| **1. Viewer** | `viewer_mitra` | Akses baca (*read-only*) ke matriks benchmark Gold Standard, Experiment Registry, hasil McNemar/Ablation, serta uji klasifikasi eksplorasi tanpa hak mutasi data HITL atau Admin. |
+| **2. Analyst / Reviewer** | `analis_ivosights` | Seluruh akses Viewer + ekstraksi URL YouTube, unggah CSV batch, audit Active Learning, pengiriman koreksi label HITL (`POST /api/feedback`), dan ekspor laporan PDF/CSV/Excel. |
+| **3. Administrator** | `admin_nlpayy` | Seluruh akses Analyst + persetujuan/penolakan antrean HITL, CRUD kamus slang & bobot sentimen dinamis, manajemen akun pengguna RBAC, dan pemicu *background retraining*. |
 
 ---
 
-## 4. Peran Pengguna (2 Roles)
+## 4. Evaluasi Empiris & Statistik pada Gold Standard (`N = 2.000` Unseen)
 
-1. **User / Analis Publik (Guest)**:
-   - Melakukan ekstraksi komentar publik YouTube via URL atau mengunggah file CSV.
-   - Menjalankan inferensi satuan/batch pada 1 model atau komparasi 4 model.
-   - Melihat visualisasi distribusi intensi, tabel komentar prioritas, matriks benchmark Gold Standard, mengekspor laporan PDF (format A4 cetak), dan mengirim koreksi label (*HITL Feedback*).
-2. **Admin / Knowledge Engineer & Peneliti**:
-   - Memiliki seluruh hak akses User.
-   - Mengelola kamus slang & bobot sentimen dinamis (`lexicon_dictionary.json`).
-   - Memverifikasi (*approve/reject*) antrean koreksi HITL (`feedback_dataset.csv`).
-   - Memicu *background retraining* model Naive Bayes & SVM.
+Dilatih pada `Dataset/dataset_general_corpus.csv` (**11.744 baris**) dan diuji secara *zero-leakage* pada `Dataset/gold_standard_testset.csv` (**2.000 baris**):
 
----
-
-## 5. Ruang Lingkup Fitur (MoSCoW)
-
-### 5.1 Must-Have (P0 — Wajib Sesuai Proposal TA)
-1. **Ingesti Data YouTube & CSV**: Ekstraksi komentar YouTube publik tanpa login wall (`youtube-comment-downloader`) + unggah batch CSV.
-2. **Pipeline Preprocessing NLP**: Pembersihan mention/URL/hashtag, *case folding*, reduksi elongasi karakter, dan normalisasi bahasa gaul (`SLANG_MAP`).
-3. **4 Model Algoritma NLP Lintas Paradigma**:
-   - *Custom Rule-Augmented Lexicon* (negasi, booster/diminisher, klausa kontras, inversi sarkasme).
-   - *Complement Naive Bayes* (TF-IDF N-gram 1–3 + 11 fitur sinyal struktural + deteksi sarkasme).
-   - *Support Vector Machine* (`LinearSVC` + kalibrasi probabilitas `CalibratedClassifierCV`).
-   - *IndoBERT Transformer* (`indobenchmark/indobert-base-p1` *fine-tuned*).
-4. **Evaluasi Komprehensif pada Gold Standard (2.000 Data)**: Pengukuran `Accuracy`, `Precision`, `Recall`, `Macro F1-Score`, **`Cohen's Kappa (κ)`**, **`Inference Latency (ms/teks)`**, dan **konsumsi `RAM (MB)`** (+ VRAM GPU).
-5. **REST API FastAPI & Dashboard Web Komparasi**: Integrasi end-to-end antara endpoint FastAPI dan halaman web (`ingestion.html`, `analytics.html`) termasuk cetak laporan PDF A4.
-6. **Mekanisme Human-in-the-Loop (HITL)**: Form koreksi label di Page 2 dan verifikasi koreksi di Panel Admin.
-
-### 5.2 Should-Have (P1 — Nilai Tambah & Penguatan Tahap Lanjut)
-1. **Dynamic Lexicon Management**: CRUD kamus slang dan bobot sentimen di `admin.html`.
-2. **Asynchronous Background Retraining**: Pelatihan ulang NB & SVM dengan korpus gabungan + koreksi HITL terverifikasi.
-3. **Automated API Testing (`Pytest`) & Black-Box Test Suite**: Pengujian sistematis seluruh endpoint dan skenario antarmuka sesuai rencana pengujian proposal.
-
-### 5.3 Could-Have / Tahap Pra-Produksi (P2 — Di Luar Fokus Dev Lokal Saat Ini)
-1. **Hardening Keamanan Produksi**: Autentikasi backend berbasis JWT/session + hashing password, pembatasan CORS, proteksi payload & sanitasi ekspor penuh (diterapkan sebelum deployment publik).
-2. **Pengayaan Data Primer Cakradata**: Integrasi sampel & validasi anotasi isu politik dari tim Cakradata PT Ivonesia Solusi Data untuk fine-tuning lanjutan guna meningkatkan akurasi domain spesifik kebijakan & politik.
-
----
-
-## 6. Baseline Evaluasi Empiris Aktual (Gold Standard 2.000 Komentar YouTube)
-
-Evaluasi terisolasi per model terhadap `Dataset/gold_standard_testset.csv` (2.000 komentar organik terkurasi) yang tersimpan di `Dataset/gold_benchmark_results.json` dan disajikan melalui `GET /api/benchmark`:
-
-| Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa (κ) | Avg Latency | RAM Delta (+) |
+| Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa | Avg Latency | RAM Delta (+) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 55,05% | 56,70% | 55,32% | 54,19% | 0,4005 | 0,25 ms | 0,6 MB |
-| **Complement Naive Bayes** | **68,30%** | **68,64%** | **68,57%** | **67,66%** | **0,5777** | 4,31 ms | 24,3 MB |
-| **SVM (LinearSVC)** | 62,00% | 64,01% | 61,92% | 61,80% | 0,4922 | 4,08 ms | 30,6 MB |
-| **IndoBERT (Fine-Tuned)** | 67,45% | 68,10% | 67,49% | 67,22% | 0,5656 | 19,39 ms | 630,4 MB (+616,9 MB VRAM) |
+| **Custom Lexicon** | 55,05% | 56,70% | 55,32% | 54,19% | 0,4005 | 0,25 ms | 0,59 MB |
+| **Complement Naive Bayes** | **68,30%** | **68,64%** | **68,57%** | **67,66%** | **0,5777** | 4,31 ms | 24,27 MB |
+| **SVM (LinearSVC)** | 62,00% | 64,01% | 61,92% | 61,80% | 0,4922 | 4,08 ms | 30,65 MB |
+| **IndoBERT (Fine-Tuned)** | 67,45% | 68,10% | 67,49% | 67,22% | 0,5656 | 19,39 ms | 630,44 MB (+616,93 MB VRAM) |
 
-> **Catatan Akademis:** Hasil baseline ini secara jelas memperlihatkan *trade-off* antara akurasi/reliabilitas kesepakatan dan efisiensi sumber daya lokal (IndoBERT unggul di Accuracy, Macro F1, dan Cohen's Kappa namun membutuhkan ~955 MB RAM tambahan, ~617 MB VRAM, dan latensi ~76× lebih tinggi dibanding Lexicon). Peningkatan performa lebih lanjut ditargetkan melalui integrasi data primer & validasi anotasi domain kebijakan/politik dari tim Cakradata PT Ivonesia Solusi Data.
+- **Temuan McNemar's Test**: Perbandingan `Complement NB vs IndoBERT` menghasilkan $\chi^2 = 0,5577$ dan $p = 0,4552$ (tidak berbeda signifikan pada $\alpha = 0,05$), membuktikan rekayasa fitur pada model probabilistik klasik mampu menyamai akurasi Transformer dengan biaya memori 26x lebih hemat. Lima pasangan lainnya berbeda signifikan ($p < 0,0001$).
+- **Temuan Ablation Study**: Penambahan normalisasi slang, char n-gram (3–5), dan 11 sinyal linguistik/sarkasme menaikkan Macro F1 sebesar **`+4,10%`** dibanding baseline unigram mentah (`63,10%` menjadi `67,20%`).
 
 ---
 
-## 7. Jadwal Pelaksanaan (16 Minggu — CRISP-DM)
+## 5. Jaminan Kualitas 5 Lapis (5-Layer Verification)
 
-| Tahap | Kegiatan Utama | Minggu |
-| :---: | :--- | :---: |
-| 1 | **Business & Data Understanding** — Koordinasi mitra (Ivosights / Cakradata) & pengumpulan komentar YouTube | 1–2 |
-| 2 | **Data Preparation** — Cleaning, normalisasi slang, pelabelan 4 intensi + sarkasme (Gold Standard 2.000 data) | 3–5 |
-| 3 | **Modeling** — Implementasi Lexicon-Based, Naive Bayes, SVM, dan fine-tuning IndoBERT | 6–8 |
-| 4 | **Evaluation** — Pengukuran Accuracy, Precision, Recall, Macro F1, Cohen's Kappa, Latency, dan RAM lokal | 9–10 |
-| 5 | **Deployment (Integrasi Lokal)** — Pembangunan REST API FastAPI & integrasi antarmuka web komparasi | 10–12 |
-| 6 | **Pengujian & Pelaporan TA** — Black-box testing, API testing (Pytest/Postman), dan penyusunan laporan TA | 13–16 |
+1. **Lapis 1 — Evaluasi Model AI**: Confusion Matrix 4x4, metrik klasifikasi, Hyperparameter Tuning (8 run), Ablation Study (4 run), dan McNemar's Test (6 pasangan) tercatat di PostgreSQL Supabase.
+2. **Lapis 2 — Unit & Integration API Testing**: `16/16` kasus uji `pytest` lulus dengan **82% backend code coverage**.
+3. **Lapis 3 — Load & Concurrency Testing**: Uji beban `Locust` (20 *concurrent users*) mencatat throughput **85,84 req/s**, p95 inferensi klasik+XAI **25,0 ms**, dan **0,0% error rate**.
+4. **Lapis 4 — Black-Box Functional Testing**: `20/20` kasus uji berstandar **ISO/IEC/IEEE 29119-3** tervalidasi (`docs/TESTING_5_LAYERS.md`).
+5. **Lapis 5 — Mitra UAT & SUS**: Instrumen 10 skenario UAT dan 10 butir kuesioner SUS (target skor `>= 75,0`) siap diujikan bersama mitra (`docs/UAT_SUS_INSTRUMENT.md`).

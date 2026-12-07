@@ -1,17 +1,23 @@
 id,timestamp,comment_id,raw_text,previous_intent,corrected_intent,notes,status
-FB-0001,2026-11-04 22:08:06,#0029,Kursi kelas ekonomi tegak 90 derajat bikin pinggang remuk redam kalau perjalanan di atas 5 jam.,praise,suggestion,,approved
-FB-0002,2026-11-05 14:13:28,#TEST-001,Fasilitas mushola dan toilet di stasiun Gambir sangat bersih dan nyaman.,complaint,praise,Koreksi uji coba integrasi admin,approved
-FB-0003,2026-11-07 08:00:58,#0038,"Lantai bordes licin banget pas habis ketumpahan air, bahaya buat orang jalan.",praise,suggestion,,approved
-FB-0004,2026-11-07 08:01:21,#0047,"Bau rokok nyempil kecium dari arah toilet ujung, padahal jelas-jelas dilarang merokok di kereta.",praise,suggestion,,approved
-FB-0005,2026-11-07 08:01:31,#0045,Aplikasi sering forced close sendiri pas mau scan e-boarding pass di gerbong.,praise,suggestion,,approved
-FB-0006,2026-11-07 08:01:42,#0070,Perbanyak petugas kebersihan siaga di dalam gerbong selama musim liburan panjang.,praise,suggestion,,approved
-FB-0007,2026-11-07 08:01:54,#0054,"Kasih colokan USB Type-C dong di setiap kursi pembaruan kereta, jangan cuma colokan kaki dua biasa.",praise,suggestion,,approved
-FB-0008,2026-11-07 08:02:04,#0058,"Kasih tarif diskon khusus pelajar, mahasiswa, atau lansia dong min buat rute KA jarak jauh.",praise,suggestion,,approved
-FB-0009,2026-11-07 08:02:17,#0064,Bikin program loyalty point reward buat penumpang setia yang sering naik kereta KAI.,praise,suggestion,,approved
-FB-0010,2026-11-07 08:32:45,#BATCH-1,"Gerbong kereta api eksekutif dingin banget, tolong petugas suhu AC disesuaikan.",praise,complaint,Koreksi batch test 1,approved
-FB-0011,2026-11-07 08:32:47,#BATCH-2,Terima kasih kondektur ramah sekali membantu saya mencari tempat duduk.,complaint,praise,Koreksi batch test 2,approved
-FB-0012,2026-11-07 08:32:49,#BATCH-3,Apakah tiket lebaran sudah bisa dipesan minggu depan?,complaint,question,Koreksi batch test 3,approved
-FB-0013,2026-11-07 08:38:01,#0044,Waktu boarding mepet banget ditutup padahal antrian di gate masih panjang mengular.,praise,suggestion,,approved
-FB-0014,2026-11-07 08:38:12,#0045,Aplikasi sering forced close sendiri pas mau scan e-boarding pass di gerbong.,praise,suggestion,,approved
-FB-0015,2026-11-24 13:34:00,#0063,Lagi makan liat komen lu bikin keselek jir 😂,complaint,praise,,rejected
-FB-0016,2026-11-24 14:09:28,#0018,"Kenapa aplikasi kai access skrg sering error, ngeblank sejak pemesanan tgl 20 juni, ini jam 3 mlm jg error. Ngalah2in pas lebaran. Maintenance, penyesuaian harga lama sekali sejak pemesanan tgl 20 juni. Gak habis pikir kai mengalami kemunduran gini aplikasinya",complaint,question,,pending
+FB-0001,2026-12-07 12:17:37,#0029,Kursi kelas ekonomi tegak 90 derajat bikin pinggang remuk redam kalau perjalanan di atas 5 jam.,praise,suggestion,,approved
+FB-0002,2026-12-07 12:17:37,#TEST-001,Fasilitas mushola dan toilet di stasiun Gambir sangat bersih dan nyaman.,complaint,praise,Koreksi uji coba integrasi admin,approved
+FB-0003,2026-12-07 12:17:37,#0038,"Lantai bordes licin banget pas habis ketumpahan air, bahaya buat orang jalan.",praise,suggestion,,approved
+FB-0004,2026-12-07 12:17:37,#0047,"Bau rokok nyempil kecium dari arah toilet ujung, padahal jelas-jelas dilarang merokok di kereta.",praise,suggestion,,approved
+FB-0005,2026-12-07 12:17:37,#0045,Aplikasi sering forced close sendiri pas mau scan e-boarding pass di gerbong.,praise,suggestion,,approved
+FB-0006,2026-12-07 12:17:37,#0070,Perbanyak petugas kebersihan siaga di dalam gerbong selama musim liburan panjang.,praise,suggestion,,approved
+FB-0007,2026-12-07 12:17:37,#0054,"Kasih colokan USB Type-C dong di setiap kursi pembaruan kereta, jangan cuma colokan kaki dua biasa.",praise,suggestion,,approved
+FB-0008,2026-12-07 12:17:37,#0058,"Kasih tarif diskon khusus pelajar, mahasiswa, atau lansia dong min buat rute KA jarak jauh.",praise,suggestion,,approved
+FB-0009,2026-12-07 12:17:37,#0064,Bikin program loyalty point reward buat penumpang setia yang sering naik kereta KAI.,praise,suggestion,,approved
+FB-0010,2026-12-07 12:17:37,#BATCH-1,"Gerbong kereta api eksekutif dingin banget, tolong petugas suhu AC disesuaikan.",praise,complaint,Koreksi batch test 1,approved
+FB-0011,2026-12-07 12:17:37,#BATCH-2,Terima kasih kondektur ramah sekali membantu saya mencari tempat duduk.,complaint,praise,Koreksi batch test 2,approved
+FB-0012,2026-12-07 12:17:37,#BATCH-3,Apakah tiket lebaran sudah bisa dipesan minggu depan?,complaint,question,Koreksi batch test 3,approved
+FB-0013,2026-12-07 12:17:37,#0044,Waktu boarding mepet banget ditutup padahal antrian di gate masih panjang mengular.,praise,suggestion,,approved
+FB-0014,2026-12-07 12:17:37,#0045,Aplikasi sering forced close sendiri pas mau scan e-boarding pass di gerbong.,praise,suggestion,,approved
+FB-0015,2026-12-07 12:17:37,#0063,Lagi makan liat komen lu bikin keselek jir 😂,complaint,praise,,rejected
+FB-0016,2026-12-07 12:17:37,#0018,"Kenapa aplikasi kai access skrg sering error, ngeblank sejak pemesanan tgl 20 juni, ini jam 3 mlm jg error. Ngalah2in pas lebaran. Maintenance, penyesuaian harga lama sekali sejak pemesanan tgl 20 juni. Gak habis pikir kai mengalami kemunduran gini aplikasinya",complaint,question,,pending
+FB-0017,2026-12-07 12:17:37,#9001,Hebat sekali kebijakannya bikin antrean mengular berjam-jam!,praise,complaint,Sarkasme terdeteksi oleh analis,rejected
+FB-0018,2026-12-07 13:13:00,#9001,Hebat sekali kebijakannya bikin antrean mengular berjam-jam!,praise,complaint,Sarkasme terdeteksi oleh analis,rejected
+FB-0019,2026-12-07 22:51:46,#9001,Hebat sekali kebijakannya bikin antrean mengular berjam-jam!,praise,complaint,Sarkasme terdeteksi oleh analis,rejected
+FB-0020,2026-12-07 22:51:47,#9001,Hebat sekali kebijakannya bikin antrean mengular berjam-jam!,praise,complaint,Sarkasme terdeteksi oleh analis,rejected
+FB-0021,2026-12-07 22:53:10,#9001,Hebat sekali kebijakannya bikin antrean mengular berjam-jam!,praise,complaint,Sarkasme terdeteksi oleh analis,rejected
+FB-0022,2026-12-07 22:53:11,#9001,Hebat sekali kebijakannya bikin antrean mengular berjam-jam!,praise,complaint,Sarkasme terdeteksi oleh analis,rejected

@@ -1,14 +1,18 @@
 """
 NLPayy Backend Configuration
-Pengaturan path berkas model, dataset, kamus leksikon, dan parameter sistem.
+Pengaturan path berkas model, dataset, kamus leksikon, basis data, dan parameter keamanan.
 """
 
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 # Path Direktori Utama
 BACKEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent
+
+# Muat variabel lingkungan dari berkas .env jika tersedia
+load_dotenv(PROJECT_ROOT / ".env")
 
 # Path Folder Komponen NLP
 DATASET_DIR = PROJECT_ROOT / "Dataset"
@@ -25,6 +29,7 @@ GOLD_BENCHMARK_PATH = DATASET_DIR / "gold_benchmark_results.json"
 SAMPLE_ANALYSIS_PATH = DATASET_DIR / "sample_analysis_data.json"
 FEEDBACK_DATASET_PATH = DATASET_DIR / "feedback_dataset.csv"
 DYNAMIC_LEXICON_PATH = DATASET_DIR / "lexicon_dictionary.json"
+LOCAL_SQLITE_PATH = DATASET_DIR / "nlpayy_local.db"
 
 # Path Berkas Model
 NB_MODEL_PATH = NAIVE_BAYES_DIR / "model_naive_bayes.joblib"
@@ -33,10 +38,18 @@ INDOBERT_MODEL_DIR = INDOBERT_DIR / "indobert_general_final"
 if not INDOBERT_MODEL_DIR.exists():
     INDOBERT_MODEL_DIR = INDOBERT_DIR / "indoBERT_general"
 
-# Server Settings
-HOST = "0.0.0.0"
-PORT = 8000
-DEBUG = True
-APP_NAME = "NLPayy - Multi-Model NLP Sentiment & Intent API"
-VERSION = "2.0.0"
+# Konfigurasi Basis Data (PostgreSQL Supabase dengan Fallback SQLite Lokal)
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+SQLITE_FALLBACK_URL = f"sqlite:///{LOCAL_SQLITE_PATH.as_posix()}"
 
+# Konfigurasi Keamanan JWT & RBAC
+JWT_SECRET_KEY = os.getenv("NLPAYY_JWT_SECRET", "nlpayy-dev-jwt-secret-key-2026-trpl-polsub-32bytes")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_HOURS = int(os.getenv("NLPAYY_JWT_EXPIRE_HOURS", "12"))
+
+# Server Settings
+HOST = os.getenv("NLPAYY_HOST", "0.0.0.0")
+PORT = int(os.getenv("NLPAYY_PORT", "8000"))
+DEBUG = os.getenv("NLPAYY_DEBUG", "true").lower() == "true"
+APP_NAME = "NLPayy - Multi-Model NLP Sentiment & Intent API"
+VERSION = "2.1.0"

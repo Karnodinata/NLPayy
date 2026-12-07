@@ -5,10 +5,16 @@ Menyediakan endpoint RESTful untuk inferensi single teks, live benchmark 4 model
 
 import io
 import csv
-from fastapi import APIRouter, HTTPException
+import json
+import uuid
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 
+from backend.auth import get_optional_user
+from backend.database import get_db
+from backend.models import AnalysisSession, CommentPrediction, User
 from backend.services.model_service import (
     classify_text_single,
     classify_text_live_benchmark,
@@ -84,7 +90,11 @@ def classify_text(payload: ClassifyRequest):
 
 
 @router.post("/analyze")
-def analyze_pipeline(payload: AnalyzeJobRequest):
+def analyze_pipeline(
+    payload: AnalyzeJobRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     """
     Endpoint utama untuk Page 1 Ingestion:
     Menerima data CSV atau URL, menjalankan batch inference, memfilter komentar pendek (< 10 karakter)
@@ -244,8 +254,54 @@ def analyze_pipeline(payload: AnalyzeJobRequest):
 
     active_primary = "indobert" if payload.models and any("indobert" in m.lower() for m in payload.models) else (payload.models[0] if payload.models else "indobert")
 
+    # 5. Simpan sesi analisis dan hasil prediksi komentar ke basis data relasional (PostgreSQL/SQLite)
+    session_uid = f"SES-{uuid.uuid4().hex[:10].upper()}"
+    source_type = "csv_upload"
+    source_ref = "batch_csv"
+    if scrape_meta:
+        source_type = "youtube_cached" if scrape_meta.get("mode") == "live_cached" else "youtube_live"
+        source_ref = str(scrape_meta.get("source") or "")[:500]
+
+    actor_username = current_user.username if current_user else "guest"
+    try:
+        db_sess = AnalysisSession(
+            session_uid=session_uid,
+            source_type=source_type,
+            source_ref=source_ref,
+            models_used_json=json.dumps(payload.models or [active_primary]),
+            active_model=active_primary,
+            total_analyzed=len(predictions),
+            skipped_noise_count=skipped_noise_count,
+            created_by=actor_username,
+        )
+        db.add(db_sess)
+        db.flush()
+
+        for item in predictions:
+            db_pred = CommentPrediction(
+                session_id=db_sess.id,
+                comment_code=str(item.get("id", "#0000")),
+                username=str(item.get("username", "@anon"))[:120],
+                raw_text=str(item.get("raw_text", "")),
+                consensus_intent=str(item.get("category", "complaint")),
+                is_sarcasm=bool(item.get("is_sarcasm", False)),
+                uncertainty_score=float(item.get("uncertainty_score", 0.0)),
+                disagreement_score=float(item.get("disagreement_score", 0.0)),
+                predictions_json=json.dumps(item.get("predictions", {}), ensure_ascii=False),
+                xai_tokens_json=json.dumps(item.get("xai_by_model") or item.get("xai_tokens", []), ensure_ascii=False),
+            )
+            db.add(db_pred)
+            db.flush()
+            item["prediction_id"] = db_pred.id
+
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        print(f"[!] Peringatan penyimpanan sesi DB: {exc}")
+
     response_payload = {
         "status": "success",
+        "session_uid": session_uid,
         "total_analyzed": len(predictions),
         "skipped_noise_count": skipped_noise_count,
         "char_limits": {

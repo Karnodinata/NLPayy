@@ -1,0 +1,17 @@
+services:
+  nlpayy-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nlpayy-web
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - NLPAYY_HOST=0.0.0.0
+      - NLPAYY_PORT=8000
+    volumes:
+      - ./Dataset:/app/Dataset
+      - ./IndoBERT:/app/IndoBERT
+    restart: unless-stopped

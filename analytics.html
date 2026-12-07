@@ -576,14 +576,14 @@
               Penyaringan keluhan beresiko tinggi, evaluasi token slang Indonesia, dan koreksi Human-in-the-loop (FR-12 &amp; UC-07).
             </span>
           </div>
-          <span class="font-fira text-[9px] px-2 py-0.5 bg-[#FFFDF9] border border-[#3D261C] font-bold text-[#5C3D2E]">
-            TARGET KOREKSI: feedback_dataset.csv
+          <span class="font-fira text-[9px] px-2 py-0.5 bg-[#FFFDF9] border border-[#3D261C] font-bold text-[#204e2b]">
+            XAI TOKEN-LEVEL • ACTIVE LEARNING HITL (SUPABASE DB)
           </span>
         </div>
 
         <!-- Filter Controls Bar -->
         <div id="table-filter-bar" class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 bg-[#DDD0B8] p-2.5 border-2 border-[#3D261C]">
-          <!-- Intent Pill Buttons -->
+          <!-- Intent Pill Buttons & Active Learning Toggle -->
           <div class="flex items-center gap-1.5 flex-wrap">
             <button onclick="filterIntent('COMPLAINT')" class="intent-filter-btn px-2.5 py-1 bg-[#BA1A1A] text-[#FFFDF9] font-jetbrains text-[10.5px] font-bold border border-[#3D261C] shadow-[1px_1px_0px_#3D261C]">
               COMPLAINT (PRIORITAS)
@@ -599,6 +599,11 @@
             </button>
             <button onclick="filterIntent('SUGGESTION')" class="intent-filter-btn px-2.5 py-1 bg-[#FFFDF9] text-[#2B2118] font-jetbrains text-[10.5px] font-bold border border-[#3D261C] shadow-[1px_1px_0px_#3D261C]">
               SUGGESTION
+            </button>
+            <button id="btn-active-learning-sort" type="button" onclick="toggleActiveLearningSort()"
+              title="Urutkan komentar dengan ketidaksepakatan antar-model atau ketidakpastian probabilitas tertinggi untuk diaudit manusia"
+              class="px-2.5 py-1 bg-[#FFFDF9] text-[#7C2D12] font-jetbrains text-[10.5px] font-bold border-2 border-[#7C2D12] shadow-[1px_1px_0px_#3D261C] hover:bg-[#FFF3CD] transition-colors">
+              ACTIVE LEARNING: OFF
             </button>
           </div>
 
@@ -769,6 +774,7 @@
     const pageSize = 15;
     let activeCommentForCorrection = null;
     let cachedBenchmarkMatrix = null;
+    let activeLearningSortEnabled = false;
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -777,6 +783,93 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function escapeRegExp(str) {
+      return String(str ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // XSS-safe Explainable AI (XAI) inline token highlighter
+    function renderXaiHighlightedText(rawText, xaiTokens, intentUpper) {
+      const text = String(rawText ?? '');
+      if (!Array.isArray(xaiTokens) || xaiTokens.length === 0 || !text) {
+        return escapeHtml(text);
+      }
+
+      const tokenMap = new Map();
+      xaiTokens.forEach(item => {
+        if (!item || !item.token) return;
+        const cleanTok = String(item.token).trim();
+        if (cleanTok.length >= 2 && !tokenMap.has(cleanTok.toLowerCase())) {
+          tokenMap.set(cleanTok.toLowerCase(), item);
+        }
+      });
+      if (tokenMap.size === 0) return escapeHtml(text);
+
+      const sortedKeys = Array.from(tokenMap.keys()).sort((a, b) => b.length - a.length);
+      const pattern = new RegExp(`(${sortedKeys.map(escapeRegExp).join('|')})`, 'gi');
+
+      const rgbByIntent = {
+        COMPLAINT: '186, 26, 26',
+        PRAISE: '32, 78, 43',
+        QUESTION: '0, 102, 153',
+        SUGGESTION: '217, 119, 6'
+      };
+      const baseRgb = rgbByIntent[intentUpper] || '186, 26, 26';
+
+      const parts = text.split(pattern);
+      return parts.map(part => {
+        const meta = tokenMap.get(part.toLowerCase());
+        if (!meta) return escapeHtml(part);
+        const score = Math.max(0.2, Math.min(1.0, Number(meta.score) || 0.5));
+        const alpha = (0.14 + score * 0.24).toFixed(2);
+        const methodLbl = escapeHtml(meta.method || 'xai_attribution');
+        const pct = Math.round(score * 100);
+        return `<mark title="XAI (${methodLbl}): kontribusi ${pct}%" style="background-color:rgba(${baseRgb},${alpha});border-bottom:2px solid rgba(${baseRgb},0.85);padding:0 2px;color:#2B2118;font-weight:700;">${escapeHtml(part)}</mark>`;
+      }).join('');
+    }
+
+    function renderXaiChips(xaiTokens) {
+      if (!Array.isArray(xaiTokens) || xaiTokens.length === 0) return '';
+      const methodMap = {
+        indobert_cls_attention: 'CLS-Attn',
+        svm_linear_hyperplane: 'SVM-Coef',
+        nb_complement_log_odds: 'NB-LogOdds',
+        lexicon_rule_weight: 'Lexicon',
+        lexicon_sarcasm_rule: 'Sarcasm-Rule'
+      };
+      const top = xaiTokens.slice(0, 4);
+      const methodTag = methodMap[top[0]?.method] || 'XAI';
+      const chips = top.map(t => {
+        const pct = Math.round((Number(t.score) || 0) * 100);
+        return `<span class="px-1.5 py-0.2 bg-[#FAF6EE] border border-[#3D261C]/60 font-jetbrains text-[8.5px] text-[#2B2118]">${escapeHtml(t.token)} <b>${pct}%</b></span>`;
+      }).join('');
+      return `<div class="mt-1.5 flex items-center gap-1 flex-wrap"><span class="px-1 py-0.2 bg-[#3D261C] text-[#FFFDF9] font-jetbrains text-[8px] font-bold">XAI ${escapeHtml(methodTag)}</span>${chips}</div>`;
+    }
+
+    function toggleActiveLearningSort() {
+      activeLearningSortEnabled = !activeLearningSortEnabled;
+      const btn = document.getElementById('btn-active-learning-sort');
+      if (btn) {
+        if (activeLearningSortEnabled) {
+          btn.className = 'px-2.5 py-1 bg-[#7C2D12] text-[#FFFDF9] font-jetbrains text-[10.5px] font-bold border-2 border-[#3D261C] shadow-[1px_1px_0px_#3D261C] transition-colors';
+          btn.innerText = 'ACTIVE LEARNING: ON (PRIORITAS AUDIT)';
+          // Otomatis buka filter semua intent & turunkan ambang confidence agar komentar paling ambigu muncul di atas
+          currentMinConfidence = 0.0;
+          const confRange = document.getElementById('confidence-range');
+          const confVal = document.getElementById('confidence-val');
+          if (confRange) confRange.value = 0;
+          if (confVal) confVal.innerText = '≥0%';
+          filterIntent('ALL');
+          showToast('Active Learning Aktif: Mengurutkan komentar paling ambigu & beda pendapat antar-model!');
+          return;
+        } else {
+          btn.className = 'px-2.5 py-1 bg-[#FFFDF9] text-[#7C2D12] font-jetbrains text-[10.5px] font-bold border-2 border-[#7C2D12] shadow-[1px_1px_0px_#3D261C] hover:bg-[#FFF3CD] transition-colors';
+          btn.innerText = 'ACTIVE LEARNING: OFF';
+          showToast('Pengurutan Active Learning dinonaktifkan.');
+        }
+      }
+      applyTableFilters();
     }
 
     async function loadBenchmarkMetrics() {
@@ -828,28 +921,47 @@
       }
     }
 
-    // Role & Session management
+    // Role & Session management (3-Role RBAC + JWT)
     function initUserRoleSession() {
       const role = sessionStorage.getItem('nlpayy_role') || 'guest';
+      const user = sessionStorage.getItem('nlpayy_user') || 'Guest';
       const userBadge = document.getElementById('userRoleBadge');
       const roleText = document.getElementById('roleText');
       if (role === 'admin') {
-        if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#1C3918] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#1C3918]';
-        if (roleText) roleText.innerText = 'ROLES: ADMIN ANALYST';
-      } else {
         if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#8C5835] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
-        if (roleText) roleText.innerText = 'ROLES: GUEST (PUBLIK)';
+        if (roleText) roleText.innerText = `ROLE: ADMIN (${user.toUpperCase()})`;
+      } else if (role === 'analyst') {
+        if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#1C3918] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#1C3918]';
+        if (roleText) roleText.innerText = `ROLE: ANALYST (${user.toUpperCase()})`;
+      } else if (role === 'viewer') {
+        if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#581C87] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
+        if (roleText) roleText.innerText = `ROLE: VIEWER (${user.toUpperCase()})`;
+      } else {
+        if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#5C3D2E] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
+        if (roleText) roleText.innerText = 'ROLE: GUEST (PUBLIK)';
       }
     }
 
-    // Modal Interaction
+    // Modal Interaction (Protected by RBAC: Analyst & Admin only)
     function openCorrectionModal(commentId, currentIntent, modelOrigin, commentText) {
+      const role = sessionStorage.getItem('nlpayy_role') || 'guest';
+      const token = sessionStorage.getItem('nlpayy_token');
+      if (!token || (role !== 'admin' && role !== 'analyst')) {
+        const goLogin = confirm("Akses Dibatasi (3-Role RBAC):\nFitur koreksi Human-in-the-Loop (HITL) hanya diizinkan untuk peran ANALYST atau ADMIN (akun Anda saat ini: " + role.toUpperCase() + ").\n\nIngin beralih ke halaman Login sekarang?");
+        if (goLogin) window.location.href = 'login.html';
+        return;
+      }
+
       const modal = document.getElementById('hitl-modal');
+      const matchedItem = allCommentsData.find(c => c.id === commentId);
       activeCommentForCorrection = {
         id: commentId,
         currentIntent: currentIntent,
         modelOrigin: modelOrigin,
-        text: commentText || ''
+        text: commentText || '',
+        prediction_id: matchedItem ? (matchedItem.prediction_id || null) : null,
+        uncertainty_score: matchedItem ? (matchedItem.uncertainty_score || 0.0) : 0.0,
+        disagreement_score: matchedItem ? (matchedItem.disagreement_score || 0.0) : 0.0
       };
 
       document.getElementById('modal-comment-id').innerText = commentId;
@@ -879,24 +991,31 @@
         previous_intent: activeCommentForCorrection ? activeCommentForCorrection.currentIntent : '',
         corrected_intent: targetIntent,
         notes: notes,
-        timestamp: new Date().toISOString()
+        prediction_id: activeCommentForCorrection ? activeCommentForCorrection.prediction_id : null,
+        uncertainty_score: activeCommentForCorrection ? activeCommentForCorrection.uncertainty_score : 0.0,
+        disagreement_score: activeCommentForCorrection ? activeCommentForCorrection.disagreement_score : 0.0
       };
 
-      let feedbackQueue = [];
-      try {
-        feedbackQueue = JSON.parse(sessionStorage.getItem('nlpayy_feedback_queue') || '[]');
-      } catch (e) { feedbackQueue = []; }
-      feedbackQueue.unshift(correctionPayload);
-      sessionStorage.setItem('nlpayy_feedback_queue', JSON.stringify(feedbackQueue));
-
+      const token = sessionStorage.getItem('nlpayy_token') || '';
       try {
         const fbUrl = window.location.port === '8000' ? '/api/feedback' : 'http://localhost:8000/api/feedback';
-        fetch(fbUrl, {
+        const res = await fetch(fbUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify(correctionPayload)
-        }).catch(() => {});
-      } catch (e) {}
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert('Gagal menyimpan koreksi HITL: ' + (err.detail || res.statusText));
+          return;
+        }
+      } catch (e) {
+        alert('Gagal terhubung ke server HITL: ' + e.message);
+        return;
+      }
 
       if (activeCommentForCorrection) {
         const item = allCommentsData.find(c => c.id === activeCommentForCorrection.id);
@@ -908,7 +1027,7 @@
       }
 
       closeCorrectionModal();
-      showToast('Koreksi HITL berhasil disimpan ke antrean verifikasi!');
+      showToast('Koreksi HITL tersimpan di basis data & antrean Active Learning!');
       updateKpiMetrics(allCommentsData);
       applyTableFilters();
     }
@@ -954,6 +1073,14 @@
 
         return true;
       });
+
+      if (activeLearningSortEnabled) {
+        filteredComments.sort((a, b) => {
+          const scoreA = (Number(a.disagreement_score) || 0) * 0.6 + (Number(a.uncertainty_score) || 0) * 0.4;
+          const scoreB = (Number(b.disagreement_score) || 0) * 0.6 + (Number(b.uncertainty_score) || 0) * 0.4;
+          return scoreB - scoreA;
+        });
+      }
 
       currentPage = 1;
       renderCurrentPage();
@@ -1021,27 +1148,37 @@
         const safeId = escapeHtml(id);
         const safeUser = escapeHtml(user);
         const safeModel = escapeHtml(model);
-        const escapedFull = escapeHtml(rawText);
+        const activeXaiTokens = Array.isArray(item.xai_tokens) ? item.xai_tokens : [];
+        const highlightedFull = renderXaiHighlightedText(rawText, activeXaiTokens, cat);
+        const xaiChipsHtml = renderXaiChips(activeXaiTokens);
+
         const sarcasmBadge = item.is_sarcasm
           ? '<span class="inline-block ml-1 px-1.5 py-0.2 bg-[#D99B26] text-[#2B2118] border border-[#3D261C] text-[8.5px] font-bold">SARKASME</span>'
           : '';
+
+        const disPct = Math.round((Number(item.disagreement_score) || 0) * 100);
+        const uncPct = Math.round((Number(item.uncertainty_score) || 0) * 100);
+        const alBadge = (disPct > 0 || uncPct >= 55)
+          ? `<div class="mt-1"><span class="inline-block px-1.5 py-0.2 bg-[#FFF3CD] text-[#7C2D12] border border-[#7C2D12] font-jetbrains text-[8px] font-bold" title="Prioritas Active Learning">AL: ${disPct > 0 ? 'BEDA MODEL ' + disPct + '%' : 'AMBIGU ' + uncPct + '%'}</span></div>`
+          : '';
+
         const evidenceStr = Array.isArray(item.evidence) ? item.evidence.slice(0, 3).join(', ') : (item.evidence || '');
         const evidenceHtml = evidenceStr
           ? `<div class="mt-1 text-[9.5px] text-[#5C3D2E] italic">Evidence: ${escapeHtml(evidenceStr)}</div>`
           : '';
         let commentHtml = '';
         if (rawText.length > 140) {
-          const shortText = escapeHtml(rawText.substring(0, 140));
+          const highlightedShort = renderXaiHighlightedText(rawText.substring(0, 140), activeXaiTokens, cat);
           commentHtml = `
             <div id="cmt-wrap-${rowUid}">
-              <span id="cmt-short-${rowUid}">"${shortText}..."</span>
-              <span id="cmt-full-${rowUid}" class="hidden">"${escapedFull}"</span>
+              <span id="cmt-short-${rowUid}">"${highlightedShort}..."</span>
+              <span id="cmt-full-${rowUid}" class="hidden">"${highlightedFull}"</span>
               <button type="button" onclick="toggleCommentMore('${rowUid}')" id="cmt-btn-${rowUid}" class="ml-1 text-[10px] font-bold text-[#006699] hover:text-[#BA1A1A] underline cursor-pointer inline-block">more</button>
-              ${evidenceHtml}
+              ${xaiChipsHtml}${evidenceHtml}
             </div>
           `;
         } else {
-          commentHtml = `"${escapedFull}"${evidenceHtml}`;
+          commentHtml = `"${highlightedFull}"${xaiChipsHtml}${evidenceHtml}`;
         }
 
         return `
@@ -1054,7 +1191,7 @@
               ${commentHtml}
             </td>
             <td class="py-2.5 px-3 border-r border-[#3D261C]/20 text-center">
-              ${catBadge}${sarcasmBadge}
+              ${catBadge}${sarcasmBadge}${alBadge}
             </td>
             <td class="py-2.5 px-3 border-r border-[#3D261C]/20 text-center font-bold text-[#2B2118]">
               ${conf}
@@ -1137,6 +1274,9 @@
           item.model = p.model || modelKey;
           item.evidence = p.evidence || '';
           item.is_sarcasm = Boolean(p.is_sarcasm);
+          item.xai_tokens = Array.isArray(p.xai_tokens)
+            ? p.xai_tokens
+            : ((item.xai_by_model && Array.isArray(item.xai_by_model[modelKey])) ? item.xai_by_model[modelKey] : []);
         }
       });
       sessionStorage.setItem('nlpayy_active_model', modelKey);

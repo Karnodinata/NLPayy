@@ -1,0 +1,87 @@
+{
+  "executed_at": "2026-12-07T22:55:39Z",
+  "tool": "Locust Headless Load Runner",
+  "concurrent_users": 20,
+  "spawn_rate_per_sec": 5,
+  "duration_seconds": 15,
+  "aggregated": {
+    "method": "",
+    "name": "Aggregated",
+    "requests": 1209,
+    "failures": 0,
+    "median_ms": 6.0,
+    "avg_ms": 35.7,
+    "p95_ms": 170.0,
+    "p99_ms": 590.0,
+    "rps": 85.84,
+    "error_rate_pct": 0.0
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "name": "GET /api/benchmark",
+      "requests": 246,
+      "failures": 0,
+      "median_ms": 6.0,
+      "avg_ms": 19.35,
+      "p95_ms": 19.0,
+      "p99_ms": 580.0,
+      "rps": 17.47
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/experiments",
+      "requests": 246,
+      "failures": 0,
+      "median_ms": 5.0,
+      "avg_ms": 16.73,
+      "p95_ms": 16.0,
+      "p99_ms": 390.0,
+      "rps": 17.47
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/health",
+      "requests": 155,
+      "failures": 0,
+      "median_ms": 3.0,
+      "avg_ms": 7.23,
+      "p95_ms": 12.0,
+      "p99_ms": 170.0,
+      "rps": 11.01
+    },
+    {
+      "method": "GET",
+      "name": "GET /api/statistical-tests",
+      "requests": 156,
+      "failures": 0,
+      "median_ms": 6.0,
+      "avg_ms": 10.36,
+      "p95_ms": 17.0,
+      "p99_ms": 160.0,
+      "rps": 11.08
+    },
+    {
+      "method": "POST",
+      "name": "POST /api/analyze (batch-3)",
+      "requests": 96,
+      "failures": 0,
+      "median_ms": 130.0,
+      "avg_ms": 234.23,
+      "p95_ms": 990.0,
+      "p99_ms": 2700.0,
+      "rps": 6.82
+    },
+    {
+      "method": "POST",
+      "name": "POST /api/classify (classical+XAI)",
+      "requests": 310,
+      "failures": 0,
+      "median_ms": 8.0,
+      "avg_ms": 29.25,
+      "p95_ms": 25.0,
+      "p99_ms": 540.0,
+      "rps": 22.01
+    }
+  ]
+}

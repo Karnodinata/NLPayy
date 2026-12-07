@@ -89,7 +89,12 @@ def load_model(model_dir=MODEL_DIR):
 
     print(f"[+] Memuat model IndoBERT dari: {model_dir} ...")
     _GLOBAL_TOKENIZER = AutoTokenizer.from_pretrained(model_dir)
-    _GLOBAL_MODEL = AutoModelForSequenceClassification.from_pretrained(model_dir)
+    try:
+        _GLOBAL_MODEL = AutoModelForSequenceClassification.from_pretrained(
+            model_dir, attn_implementation="eager"
+        )
+    except TypeError:
+        _GLOBAL_MODEL = AutoModelForSequenceClassification.from_pretrained(model_dir)
     _GLOBAL_MODEL.to(_GLOBAL_DEVICE)
     _GLOBAL_MODEL.eval()  # Mode evaluasi (nonaktifkan dropout)
 
@@ -101,10 +106,59 @@ def load_model(model_dir=MODEL_DIR):
     return _GLOBAL_MODEL, _GLOBAL_TOKENIZER, _GLOBAL_DEVICE
 
 
+def _extract_cls_attention_tokens(tokenizer, input_ids_row, attn_matrix_row, top_k=5):
+    """
+    Mengagregasi bobot self-attention token [CLS] (rata-rata head pada layer atas)
+    dari subword WordPiece (##) kembali menjadi kata utuh untuk Explainable AI (XAI).
+    """
+    special_set = {"[CLS]", "[SEP]", "[PAD]", "[UNK]"}
+    tokens = tokenizer.convert_ids_to_tokens(input_ids_row.tolist())
+    weights = attn_matrix_row.tolist()
+
+    merged_words = []
+    for tok, w in zip(tokens, weights):
+        if tok in special_set:
+            continue
+        if tok.startswith("##") and merged_words:
+            merged_words[-1][0] += tok[2:]
+            merged_words[-1][1] = max(merged_words[-1][1], float(w))
+        else:
+            clean_tok = tok.replace("##", "")
+            merged_words.append([clean_tok, float(w)])
+
+    # Filter tanda baca murni atau token 1 karakter non-informatif
+    filtered = [
+        (word, val)
+        for word, val in merged_words
+        if len(word) >= 2 and re.search(r"[a-zA-Z0-9]", word)
+    ]
+    if not filtered:
+        return []
+
+    # Dedup kata yang muncul berulang dengan mengambil skor tertinggi
+    best_by_word = {}
+    for word, val in filtered:
+        lw = word.lower()
+        if lw not in best_by_word or val > best_by_word[lw][1]:
+            best_by_word[lw] = (word, val)
+
+    ranked = sorted(best_by_word.values(), key=lambda x: x[1], reverse=True)[:top_k]
+    max_w = max(r[1] for r in ranked) or 1e-6
+    return [
+        {
+            "token": word,
+            "score": round(max(0.20, min(1.0, val / max_w)), 3),
+            "raw_weight": round(val, 5),
+            "method": "indobert_cls_attention",
+        }
+        for word, val in ranked
+    ]
+
+
 # ============================================================
 # PREDICTION / INFERENSI
 # ============================================================
-def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR):
+def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR, include_xai=True):
     """
     Prediksi kategori intent satu komentar menggunakan IndoBERT fine-tuned.
 
@@ -145,9 +199,13 @@ def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR):
     input_ids = encoding["input_ids"].to(device)
     attention_mask = encoding["attention_mask"].to(device)
 
-    # Inferensi tanpa gradient (hemat memori)
+    # Inferensi tanpa gradient + ekstraksi multi-head attention untuk XAI
     with torch.no_grad():
-        outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+        outputs = model(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            output_attentions=bool(include_xai),
+        )
         logits = outputs.logits
 
     # Konversi logits ke probabilitas via softmax
@@ -160,6 +218,13 @@ def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR):
 
     prob_dict = {ID2LABEL[i]: float(round(p, 4)) for i, p in enumerate(probs)}
 
+    xai_tokens = []
+    if include_xai and getattr(outputs, "attentions", None):
+        attns = outputs.attentions
+        top_attn = ((attns[-1] + attns[-2]) * 0.5) if len(attns) >= 2 else attns[-1]
+        cls_row = top_attn.mean(dim=1)[0, 0, :].cpu().numpy()
+        xai_tokens = _extract_cls_attention_tokens(tokenizer, input_ids[0].cpu(), cls_row)
+
     return {
         "raw_text": comment_text,
         "clean_text": clean,
@@ -167,10 +232,11 @@ def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR):
         "category_label": LABEL_NAMES_ID.get(category, category),
         "confidence": confidence,
         "probabilities": prob_dict,
+        "xai_tokens": xai_tokens,
     }
 
 
-def predict_batch_indobert(texts, model_dir=MODEL_DIR, batch_size=32):
+def predict_batch_indobert(texts, model_dir=MODEL_DIR, batch_size=32, include_xai=True):
     """
     Prediksi batch komentar untuk benchmark/evaluasi massal.
     Lebih efisien daripada loop predict_sentiment_indobert() satu-satu.
@@ -207,16 +273,31 @@ def predict_batch_indobert(texts, model_dir=MODEL_DIR, batch_size=32):
         attention_mask = encoding["attention_mask"].to(device)
 
         with torch.no_grad():
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+            outputs = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                output_attentions=bool(include_xai),
+            )
             logits = outputs.logits
 
         probs = torch.nn.functional.softmax(logits, dim=-1).cpu().numpy()
+        cls_attn_batch = None
+        if include_xai and getattr(outputs, "attentions", None):
+            attns = outputs.attentions
+            top_attn = ((attns[-1] + attns[-2]) * 0.5) if len(attns) >= 2 else attns[-1]
+            cls_attn_batch = top_attn.mean(dim=1)[:, 0, :].cpu().numpy()
+        ids_cpu = input_ids.cpu()
 
         for j in range(len(batch_clean)):
             best_idx = int(np.argmax(probs[j]))
             category = ID2LABEL[best_idx]
             confidence = float(probs[j][best_idx])
             prob_dict = {ID2LABEL[k]: float(round(p, 4)) for k, p in enumerate(probs[j])}
+            xai_toks = (
+                _extract_cls_attention_tokens(tokenizer, ids_cpu[j], cls_attn_batch[j])
+                if cls_attn_batch is not None
+                else []
+            )
 
             results.append({
                 "raw_text": batch_raw[j],
@@ -225,6 +306,7 @@ def predict_batch_indobert(texts, model_dir=MODEL_DIR, batch_size=32):
                 "category_label": LABEL_NAMES_ID.get(category, category),
                 "confidence": confidence,
                 "probabilities": prob_dict,
+                "xai_tokens": xai_toks,
             })
 
     return results

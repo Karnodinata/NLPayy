@@ -348,6 +348,129 @@
 
     </div>
 
+    <!-- Modul 4: Experiment Registry & Confusion Matrix 4x4 (Wajib Skema 2: AI/Data Mining) -->
+    <div class="pixel-card p-4 sm:p-5 flex flex-col gap-4 shadow-[4px_4px_0px_#3D261C]">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#3D261C]/30 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#204e2b] text-[22px]">science</span>
+          <div>
+            <h2 class="font-jetbrains font-extrabold text-[13.5px] sm:text-[15px] text-[#2B2118] uppercase">
+              EXPERIMENT REGISTRY &amp; CONFUSION MATRIX 4x4 (SKEMA 2 AI/DATA MINING)
+            </h2>
+            <p class="font-fira text-[10.5px] text-[#5C3D2E]">
+              Log terstruktur seluruh eksperimen evaluasi Gold Standard (2.000 Unseen), Hyperparameter Tuning, Ablation Study, &amp; Retraining HITL di basis data relasional.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <select id="expRunTypeFilter" onchange="loadExperimentRegistry()" class="px-2 py-1 bg-[#FFFDF9] border border-[#3D261C] font-jetbrains text-[10px] font-bold text-[#2B2118]">
+            <option value="">SEMUA TIPE RUN</option>
+            <option value="baseline_gold">BASELINE GOLD</option>
+            <option value="hyperparameter_tuning">HYPERPARAMETER TUNING</option>
+            <option value="ablation_study">ABLATION STUDY</option>
+            <option value="hitl_retrain">HITL RETRAIN</option>
+          </select>
+          <span id="dbEngineBadge" class="px-2.5 py-1 bg-[#FFFDF9] border border-[#3D261C] font-jetbrains text-[10px] font-bold text-[#204e2b]">
+            DB: MEMERIKSA...
+          </span>
+          <button onclick="loadExperimentRegistry()" class="pixel-btn-secondary px-2.5 py-1 font-jetbrains text-[10.5px] font-bold flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">refresh</span>
+            <span>SEGARKAN LOG</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Tabel Riwayat Eksperimen (lg:7) -->
+        <div class="lg:col-span-7 overflow-x-auto border border-[#3D261C] bg-[#FFFDF9]">
+          <table class="w-full text-left border-collapse font-fira text-[11px]">
+            <thead>
+              <tr class="bg-[#3D261C] text-[#FFFDF9] font-jetbrains text-[10px] uppercase">
+                <th class="p-2 border-r border-[#5C3D2E]">Kode Run</th>
+                <th class="p-2 border-r border-[#5C3D2E]">Model &amp; Tipe</th>
+                <th class="p-2 border-r border-[#5C3D2E] text-right">Acc</th>
+                <th class="p-2 border-r border-[#5C3D2E] text-right">Macro F1</th>
+                <th class="p-2 border-r border-[#5C3D2E] text-right">Kappa</th>
+                <th class="p-2 text-right">Latency / RAM</th>
+              </tr>
+            </thead>
+            <tbody id="experimentRegistryTableBody">
+              <tr>
+                <td colspan="6" class="p-4 text-center text-[#5C3D2E]">Memuat log eksperimen dari basis data...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Panel Detail Confusion Matrix 4x4 & Hyperparameter (lg:5) -->
+        <div class="lg:col-span-5 pixel-inner-box p-3.5 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-[#3D261C]/30 pb-1.5">
+            <span class="font-jetbrains font-extrabold text-[11.5px] text-[#2B2118]" id="cmSelectedTitle">
+              CONFUSION MATRIX (PILIH BARIS)
+            </span>
+            <span class="px-2 py-0.5 bg-[#204e2b] text-[#FFFDF9] font-jetbrains text-[9.5px] font-bold" id="cmSelectedCode">
+              EXP-GOLD
+            </span>
+          </div>
+
+          <div id="confusionMatrixContainer" class="overflow-x-auto bg-[#FFFDF9] border border-[#3D261C] p-2">
+            <div class="text-center text-[11px] text-[#5C3D2E] py-4">Pilih salah satu run eksperimen di kiri.</div>
+          </div>
+
+          <div class="bg-[#FFFDF9] border border-[#3D261C] p-2.5 font-fira text-[10px] space-y-1">
+            <div class="font-jetbrains font-bold text-[#5C3D2E] text-[9.5px] uppercase">HYPERPARAMETERS &amp; CATATAN EKSPERIMEN:</div>
+            <pre id="cmHyperparamsBox" class="whitespace-pre-wrap break-words text-[#2B2118] font-fira text-[10px] leading-snug">-</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Panel: Uji Signifikansi Statistik McNemar's Test & Ablation Study -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2 border-t border-[#3D261C]/25">
+        <div class="lg:col-span-7 pixel-inner-box p-3 flex flex-col gap-2">
+          <div class="font-jetbrains font-extrabold text-[11px] text-[#2B2118] uppercase flex items-center justify-between">
+            <span>UJI SIGNIFIKANSI BERPASANGAN MCNEMAR'S TEST (N=2.000 UNSEEN)</span>
+            <span class="text-[9px] text-[#204e2b]">ALPHA = 0.05</span>
+          </div>
+          <div class="overflow-x-auto bg-[#FFFDF9] border border-[#3D261C]">
+            <table class="w-full text-left border-collapse font-fira text-[10px]">
+              <thead>
+                <tr class="bg-[#EDE2CD] text-[#2B2118] font-jetbrains text-[9.5px]">
+                  <th class="p-1.5 border-r border-[#3D261C]/40">Pasangan Model</th>
+                  <th class="p-1.5 border-r border-[#3D261C]/40 text-right">Selisih Acc</th>
+                  <th class="p-1.5 border-r border-[#3D261C]/40 text-right">Chi2 (CC)</th>
+                  <th class="p-1.5 border-r border-[#3D261C]/40 text-right">p-value</th>
+                  <th class="p-1.5 text-center">Status (p &lt; 0.05)</th>
+                </tr>
+              </thead>
+              <tbody id="mcnemarTableBody">
+                <tr><td colspan="5" class="p-2.5 text-center text-[#5C3D2E]">Memuat hasil McNemar's Test...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 pixel-inner-box p-3 flex flex-col gap-2">
+          <div class="font-jetbrains font-extrabold text-[11px] text-[#2B2118] uppercase">
+            RINGKASAN ABLATION STUDY (DAMPAK KOMPONEN FITUR)
+          </div>
+          <div class="overflow-x-auto bg-[#FFFDF9] border border-[#3D261C]">
+            <table class="w-full text-left border-collapse font-fira text-[10px]">
+              <thead>
+                <tr class="bg-[#EDE2CD] text-[#2B2118] font-jetbrains text-[9.5px]">
+                  <th class="p-1.5 border-r border-[#3D261C]/40">Konfigurasi Fitur</th>
+                  <th class="p-1.5 border-r border-[#3D261C]/40 text-right">Macro F1</th>
+                  <th class="p-1.5 text-right">Delta F1</th>
+                </tr>
+              </thead>
+              <tbody id="ablationTableBody">
+                <tr><td colspan="3" class="p-2.5 text-center text-[#5C3D2E]">Memuat Ablation Study...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- Tactical Toast Notification -->
@@ -393,18 +516,47 @@
 
   <!-- Script Interactions -->
   <script>
-    // Auth Guard (FR-00)
-    function checkAdminAuth() {
+    // Helper Header Autentikasi JWT Bearer (FR-00)
+    function getAuthHeaders(withJson = true) {
+      const token = sessionStorage.getItem('nlpayy_token') || '';
+      const headers = {};
+      if (withJson) headers['Content-Type'] = 'application/json';
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      return headers;
+    }
+
+    // Auth Guard (FR-00 — 3-Role RBAC)
+    async function checkAdminAuth() {
       const role = sessionStorage.getItem('nlpayy_role') || 'guest';
-      if (role !== 'admin') {
-        alert("Akses Terbatas: Halaman Admin hanya dapat diakses dengan Role Administrator.");
+      const token = sessionStorage.getItem('nlpayy_token');
+      if (role !== 'admin' || !token) {
+        alert("Akses Terbatas (3-Role RBAC): Halaman Admin hanya dapat diakses dengan token JWT Role Administrator.");
         window.location.href = 'login.html';
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/me', { headers: getAuthHeaders(false) });
+        if (!res.ok) {
+          sessionStorage.removeItem('nlpayy_token');
+          alert("Sesi JWT telah berakhir atau tidak valid. Silakan login kembali.");
+          window.location.href = 'login.html';
+          return;
+        }
+        const body = await res.json();
+        if (!body.user || body.user.role !== 'admin') {
+          alert("Akses Ditolak: Akun Anda bukan Administrator.");
+          window.location.href = 'ingestion.html';
+        }
+      } catch (e) {
+        console.warn('[NLPayy Admin] Gagal memvalidasi sesi /api/auth/me:', e);
       }
     }
     checkAdminAuth();
 
     function logoutAdmin() {
+      sessionStorage.removeItem('nlpayy_token');
       sessionStorage.removeItem('nlpayy_role');
+      sessionStorage.removeItem('nlpayy_user');
       sessionStorage.removeItem('nlpayy_username');
       window.location.href = 'login.html';
     }
@@ -556,7 +708,9 @@
                 if (!container) return;
 
                 try {
-                    const res = await fetch('/api/admin/feedback-queue?status=all');
+                    const res = await fetch('/api/admin/feedback-queue?status=all&sort_by=priority', {
+                        headers: getAuthHeaders(false)
+                    });
                     const data = await res.json();
                     const queue = data.queue || [];
 
@@ -604,11 +758,18 @@
                             else if (corrIntent === 'QUESTION') corrBadge = 'bg-[#004871] text-[#FAF6EE]';
                             else if (corrIntent === 'SUGGESTION') corrBadge = 'bg-[#D99B26] text-[#2B231B]';
 
+                            const uncPct = Math.round((Number(item.uncertainty_score) || 0) * 100);
+                            const disPct = Math.round((Number(item.disagreement_score) || 0) * 100);
+                            const alPriorityBadge = (uncPct > 0 || disPct > 0)
+                                ? `<span class="px-1.5 py-0.5 bg-[#FFF3CD] border border-[#2B231B] font-heading-mono font-bold text-[8.5px] text-[#7C2D12]" title="Skor Prioritas Active Learning">AL: DISAGREE ${disPct}% • UNCERT ${uncPct}%</span>`
+                                : '';
+
                             card.innerHTML = `
                                 <div class="flex-1 space-y-1.5">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="px-1.5 py-0.5 bg-[#E2D5BE] border border-[#2B231B] font-heading-mono font-bold text-[9px] text-[#2B231B]">${item.id}</span>
                                         <span class="px-1.5 py-0.5 bg-[#FAF6EE] border border-[#2B231B] font-heading-mono font-bold text-[9px] text-[#2D5A27]">${item.comment_id}</span>
+                                        ${alPriorityBadge}
                                         <span class="text-[11px] text-[#693B1B] font-semibold">${item.timestamp}</span>
                                     </div>
                                     <p class="text-[13px] text-[#2B231B] font-semibold italic">“${item.raw_text}”</p>
@@ -646,7 +807,7 @@
                 try {
                     const res = await fetch('/api/admin/feedback-verify', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders(true),
                         body: JSON.stringify({ feedback_id: feedbackId, action: action })
                     });
                     const data = await res.json();
@@ -689,7 +850,7 @@
 
             async function checkRetrainStatus() {
                 try {
-                    const res = await fetch('/api/admin/retrain-status');
+                    const res = await fetch('/api/admin/retrain-status', { headers: getAuthHeaders(false) });
                     const data = await res.json();
                     if (data.status === 'success') {
                         const state = data.state;
@@ -729,6 +890,7 @@
                                     triggerHapticShake(document.getElementById('retrainStatusBox'));
                                     showToast('Pelatihan Selesai! Model Naive Bayes & SVM Berhasil Diperbarui.');
                                     loadFeedbackQueue();
+                                    loadExperimentRegistry();
                                 } else if (state.status === 'ERROR') {
                                     if (pulsePip) pulsePip.className = 'w-2 h-2 bg-[#ba1a1a] border border-[#2B231B]';
                                     if (statusTitle) statusTitle.textContent = 'ERROR: ' + (state.error || 'Pelatihan Gagal');
@@ -755,7 +917,10 @@
                     if (statusTitle) statusTitle.textContent = 'STATUS: MEMULAI RETRAINING ASINKRON...';
 
                     try {
-                        const res = await fetch('/api/admin/retrain', { method: 'POST' });
+                        const res = await fetch('/api/admin/retrain', {
+                            method: 'POST',
+                            headers: getAuthHeaders(false)
+                        });
                         const data = await res.json();
                         showToast(data.message || 'Retraining dimulai di background...');
 
@@ -875,14 +1040,27 @@
                 showToast(`Memuat slang '${slang}' ke form untuk diedit`);
             };
 
+            if (weightSlider) {
+                weightSlider.addEventListener('input', () => {
+                    const wEl = document.getElementById('weightContainer');
+                    if (wEl) {
+                        const v = parseFloat(weightSlider.value);
+                        wEl.textContent = (v >= 0 ? '+' : '') + v.toFixed(1);
+                    }
+                });
+            }
+
             window.editSentimentPrompt = function(kw, intent, weight) {
                 switchLexiconMode('bobot');
                 if (inputSentimentKeyword) inputSentimentKeyword.value = kw;
                 if (intentCategorySelect) intentCategorySelect.value = intent;
                 if (weightSlider) {
                     weightSlider.value = weight;
-                    const wDisplay = document.getElementById('weightDisplay');
-                    if (wDisplay) wDisplay.textContent = `+${parseFloat(weight).toFixed(1)}`;
+                    const wDisplay = document.getElementById('weightContainer');
+                    if (wDisplay) {
+                        const v = parseFloat(weight);
+                        wDisplay.textContent = (v >= 0 ? '+' : '') + v.toFixed(1);
+                    }
                 }
                 if (inputSentimentKeyword) inputSentimentKeyword.focus();
                 showToast(`Memuat sentimen '${kw}' ke form untuk diedit`);
@@ -924,7 +1102,10 @@
             window.deleteSlangEntry = function(slang) {
                 openCustomDeleteModal('Slang Normalization', slang, async () => {
                     try {
-                        const res = await fetch(`/api/admin/lexicon/slang/${encodeURIComponent(slang)}`, { method: 'DELETE' });
+                        const res = await fetch(`/api/admin/lexicon/slang/${encodeURIComponent(slang)}`, {
+                            method: 'DELETE',
+                            headers: getAuthHeaders(false)
+                        });
                         const data = await res.json();
                         if (data.status === 'success') {
                             showToast(`Slang '${slang}' berhasil dihapus!`);
@@ -941,7 +1122,10 @@
             window.deleteSentimentEntry = function(kw) {
                 openCustomDeleteModal('Bobot Sentimen', kw, async () => {
                     try {
-                        const res = await fetch(`/api/admin/lexicon/sentiment/${encodeURIComponent(kw)}`, { method: 'DELETE' });
+                        const res = await fetch(`/api/admin/lexicon/sentiment/${encodeURIComponent(kw)}`, {
+                            method: 'DELETE',
+                            headers: getAuthHeaders(false)
+                        });
                         const data = await res.json();
                         if (data.status === 'success') {
                             showToast(`Kata sentimen '${kw}' berhasil dihapus!`);
@@ -989,7 +1173,7 @@
                         try {
                             const res = await fetch('/api/admin/lexicon/slang', {
                                 method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
+                                headers: getAuthHeaders(true),
                                 body: JSON.stringify({ slang_word: slangVal, formal_word: targetVal || slangVal })
                             });
                             const data = await res.json();
@@ -1023,7 +1207,7 @@
                         try {
                             const res = await fetch('/api/admin/lexicon/sentiment', {
                                 method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
+                                headers: getAuthHeaders(true),
                                 body: JSON.stringify({ keyword: keywordVal, intent: intent, weight: weight })
                             });
                             const data = await res.json();
@@ -1043,6 +1227,176 @@
                 });
             }
 
+            // ==========================================
+            // EXPERIMENT REGISTRY & CONFUSION MATRIX 4x4
+            // ==========================================
+            let _cachedExperiments = [];
+
+            function renderConfusionMatrixPanel(exp) {
+                if (!exp) return;
+                const titleEl = document.getElementById('cmSelectedTitle');
+                const codeEl = document.getElementById('cmSelectedCode');
+                const boxEl = document.getElementById('confusionMatrixContainer');
+                const hpEl = document.getElementById('cmHyperparamsBox');
+
+                if (titleEl) titleEl.textContent = `${exp.model_name} (N=${exp.test_size})`;
+                if (codeEl) codeEl.textContent = exp.run_code;
+
+                const labels = (exp.per_class_metrics && exp.per_class_metrics.labels)
+                    ? exp.per_class_metrics.labels
+                    : ['complaint', 'praise', 'question', 'suggestion'];
+                const shortLbl = { complaint: 'COMPL', praise: 'PRAIS', question: 'QUEST', suggestion: 'SUGGS' };
+                const cm = Array.isArray(exp.confusion_matrix) ? exp.confusion_matrix : [];
+
+                if (cm.length === 4 && boxEl) {
+                    let maxVal = 1;
+                    cm.forEach(r => r.forEach(v => { if (v > maxVal) maxVal = v; }));
+
+                    let html = `<table class="w-full text-center border-collapse font-jetbrains text-[10px]">
+                        <thead>
+                            <tr class="bg-[#EDE2CD] text-[#2B2118]">
+                                <th class="p-1.5 border border-[#3D261C] text-[8.5px]">AKTUAL \\ PRED</th>
+                                ${labels.map(l => `<th class="p-1.5 border border-[#3D261C]">${shortLbl[l] || l.toUpperCase()}</th>`).join('')}
+                            </tr>
+                        </thead><tbody>`;
+
+                    cm.forEach((row, i) => {
+                        const rowLbl = labels[i] || `C${i}`;
+                        html += `<tr><td class="p-1.5 border border-[#3D261C] bg-[#EDE2CD] font-bold text-left">${shortLbl[rowLbl] || rowLbl.toUpperCase()}</td>`;
+                        row.forEach((val, j) => {
+                            const isDiag = i === j;
+                            const alpha = Math.max(0.10, Math.min(0.88, val / maxVal));
+                            const bg = isDiag
+                                ? `rgba(32, 78, 43, ${alpha.toFixed(2)})`
+                                : (val > 40 ? `rgba(186, 26, 26, ${(alpha * 0.65).toFixed(2)})` : '#FFFDF9');
+                            const fg = (isDiag && alpha > 0.45) ? '#FFFDF9' : '#2B2118';
+                            html += `<td class="p-1.5 border border-[#3D261C] font-bold" style="background:${bg};color:${fg}">${val}</td>`;
+                        });
+                        html += `</tr>`;
+                    });
+                    html += `</tbody></table>`;
+
+                    const f1Map = (exp.per_class_metrics && exp.per_class_metrics.f1) ? exp.per_class_metrics.f1 : {};
+                    const f1Badges = labels.map(l =>
+                        `<span class="px-1.5 py-0.5 bg-[#F5EEDB] border border-[#3D261C] text-[9px] font-jetbrains"><b>${(shortLbl[l] || l).toUpperCase()} F1:</b> ${f1Map[l] ?? '-'}%</span>`
+                    ).join(' ');
+                    html += `<div class="mt-2 flex flex-wrap gap-1">${f1Badges}</div>`;
+                    boxEl.innerHTML = html;
+                } else if (boxEl) {
+                    boxEl.innerHTML = `<div class="p-3 text-center text-[10.5px] text-[#5C3D2E]">Confusion Matrix belum tersedia pada run ini.</div>`;
+                }
+
+                if (hpEl) {
+                    const summaryObj = {
+                        run_type: exp.run_type,
+                        train_size: exp.train_size,
+                        device: exp.device,
+                        hyperparameters: exp.hyperparameters,
+                        notes: exp.notes
+                    };
+                    hpEl.textContent = JSON.stringify(summaryObj, null, 2);
+                }
+            }
+
+            window.selectExperimentRun = function(runCode) {
+                const found = _cachedExperiments.find(x => x.run_code === runCode);
+                if (found) renderConfusionMatrixPanel(found);
+            };
+
+            async function loadExperimentRegistry() {
+                const tbody = document.getElementById('experimentRegistryTableBody');
+                const dbBadge = document.getElementById('dbEngineBadge');
+
+                try {
+                    const hRes = await fetch('/api/health');
+                    if (hRes.ok) {
+                        const hJson = await hRes.json();
+                        if (dbBadge && hJson.database) {
+                            const dialect = (hJson.database.dialect || 'sqlite').toUpperCase();
+                            const mode = hJson.database.using_local_fallback ? 'LOCAL FALLBACK' : 'SUPABASE CLOUD';
+                            dbBadge.textContent = `DB: ${dialect} (${mode})`;
+                        }
+                    }
+                } catch (e) {}
+
+                if (!tbody) return;
+                try {
+                    const typeSel = document.getElementById('expRunTypeFilter');
+                    const rType = typeSel && typeSel.value ? `?run_type=${encodeURIComponent(typeSel.value)}` : '';
+                    const res = await fetch(`/api/experiments${rType}`);
+                    const data = await res.json();
+                    _cachedExperiments = data.experiments || [];
+
+                    if (_cachedExperiments.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-[#5C3D2E]">Belum ada log eksperimen.</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = _cachedExperiments.map((exp, idx) => `
+                        <tr onclick="selectExperimentRun('${exp.run_code}')"
+                            class="cursor-pointer border-b border-[#3D261C]/20 hover:bg-[#F5EEDB] transition-colors ${idx === 0 ? 'bg-[#F5EEDB]/70' : ''}">
+                            <td class="p-2 font-jetbrains font-bold text-[10px] text-[#204e2b] whitespace-nowrap">${exp.run_code}</td>
+                            <td class="p-2">
+                                <div class="font-bold text-[#2B2118]">${exp.model_name}</div>
+                                <div class="text-[9.5px] text-[#5C3D2E] uppercase">${exp.run_type} • Train ${Number(exp.train_size).toLocaleString()}</div>
+                            </td>
+                            <td class="p-2 text-right font-jetbrains font-bold">${Number(exp.accuracy).toFixed(2)}%</td>
+                            <td class="p-2 text-right font-jetbrains font-bold text-[#204e2b]">${Number(exp.macro_f1).toFixed(2)}%</td>
+                            <td class="p-2 text-right font-jetbrains">${Number(exp.cohen_kappa).toFixed(4)}</td>
+                            <td class="p-2 text-right font-jetbrains text-[10px] whitespace-nowrap">${Number(exp.latency_ms).toFixed(2)} ms • ${Number(exp.ram_mb).toFixed(1)} MB</td>
+                        </tr>
+                    `).join('');
+
+                    renderConfusionMatrixPanel(_cachedExperiments[0]);
+                } catch (e) {
+                    console.warn('[NLPayy Admin] Gagal memuat Experiment Registry:', e);
+                }
+
+                // Muat hasil uji statistik McNemar & Ablation Study
+                try {
+                    const sRes = await fetch('/api/statistical-tests');
+                    if (sRes.ok) {
+                        const sJson = await sRes.json();
+                        const mBody = document.getElementById('mcnemarTableBody');
+                        const aBody = document.getElementById('ablationTableBody');
+                        const mcList = (sJson.data && sJson.data.mcnemar_pairwise_tests) || [];
+                        const abList = (sJson.data && sJson.data.ablation_study) || [];
+
+                        if (mBody && mcList.length > 0) {
+                            mBody.innerHTML = mcList.map(m => {
+                                const sigBadge = m.significant_alpha_0_05
+                                    ? '<span class="px-1.5 py-0.2 bg-[#204e2b] text-[#FFFDF9] font-jetbrains text-[8.5px] font-bold">SIGNIFIKAN</span>'
+                                    : '<span class="px-1.5 py-0.2 bg-[#DDD0B8] text-[#2B2118] font-jetbrains text-[8.5px] font-bold">SETARA (NS)</span>';
+                                const pTxt = m.p_value_exact < 0.0001 ? '&lt; 0.0001' : Number(m.p_value_exact).toFixed(4);
+                                const dSign = m.delta_accuracy >= 0 ? '+' : '';
+                                return `<tr class="border-b border-[#3D261C]/15">
+                                    <td class="p-1.5 font-semibold text-[#2B2118]">${m.pair}</td>
+                                    <td class="p-1.5 text-right font-jetbrains">${dSign}${Number(m.delta_accuracy).toFixed(2)}%</td>
+                                    <td class="p-1.5 text-right font-jetbrains">${Number(m.chi2_continuity_corrected).toFixed(2)}</td>
+                                    <td class="p-1.5 text-right font-jetbrains font-bold">${pTxt}</td>
+                                    <td class="p-1.5 text-center">${sigBadge}</td>
+                                </tr>`;
+                            }).join('');
+                        }
+
+                        if (aBody && abList.length > 0) {
+                            aBody.innerHTML = abList.map(a => {
+                                const dVal = Number(a.delta_macro_f1_vs_full || 0);
+                                const dCls = dVal < 0 ? 'text-[#BA1A1A] font-bold' : 'text-[#204e2b] font-bold';
+                                const dTxt = (dVal >= 0 ? '+' : '') + dVal.toFixed(2) + '%';
+                                return `<tr class="border-b border-[#3D261C]/15">
+                                    <td class="p-1.5 text-[#2B2118]">${a.configuration}</td>
+                                    <td class="p-1.5 text-right font-jetbrains font-bold">${Number(a.macro_f1).toFixed(2)}%</td>
+                                    <td class="p-1.5 text-right font-jetbrains ${dCls}">${dTxt}</td>
+                                </tr>`;
+                            }).join('');
+                        }
+                    }
+                } catch (e) {
+                    console.warn('[NLPayy Admin] Gagal memuat statistical tests:', e);
+                }
+            }
+
             // Inisialisasi Role & Cek Proteksi Akses Administrator (FR-00)
             const activeRole = sessionStorage.getItem('nlpayy_role');
             const activeUser = sessionStorage.getItem('nlpayy_user') || 'admin_nlpayy';
@@ -1051,16 +1405,12 @@
                 adminBadge.textContent = activeUser.toUpperCase();
             }
 
-            if (activeRole === 'guest') {
-                alert("Akses Ditolak (FR-00 Auth Guard):\\nPanel Admin hanya dapat diakses oleh Administrator.\\nSilakan masuk melalui halaman login.");
-                window.location.href = 'login.html';
-            }
-
             // On DOM Content Loaded
             document.addEventListener('DOMContentLoaded', () => {
                 loadFeedbackQueue();
                 loadLexiconData();
                 checkRetrainStatus();
+                loadExperimentRegistry();
             });
         
   </script>

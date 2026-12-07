@@ -109,6 +109,10 @@
             filter: drop-shadow(0 15px 25px rgba(168, 85, 247, 0.45)) drop-shadow(6px 8px 0px rgba(61, 38, 28, 0.65));
         }
 
+        .glow-emerald {
+            filter: drop-shadow(0 15px 25px rgba(45, 90, 39, 0.50)) drop-shadow(6px 8px 0px rgba(61, 38, 28, 0.65));
+        }
+
         .glow-gold {
             filter: drop-shadow(0 15px 25px rgba(245, 158, 11, 0.55)) drop-shadow(6px 8px 0px rgba(61, 38, 28, 0.65));
         }
@@ -161,87 +165,83 @@
         <main
             class="w-full max-w-lg bg-cardTan border-[3px] border-borderWood shadow-pixel-lg p-6 sm:p-8 relative z-20">
             <!-- Card Header: Clean Brand & Identity (tanpa badge AUTH GATEWAY & ONLINE) -->
-            <div class="border-b-2 border-borderWood pb-4 mb-5">
-                <h1 class="font-extrabold text-2xl tracking-wider text-textMain leading-tight">NLPayy</h1>
-                <p class="text-xs text-textMuted font-code mt-0.5">Masuk ke Sistem Analisis Sentimen</p>
+            <div class="border-b-2 border-borderWood pb-4 mb-5 flex items-center justify-between">
+                <div>
+                    <h1 class="font-extrabold text-2xl tracking-wider text-textMain leading-tight">NLPayy</h1>
+                    <p class="text-xs text-textMuted font-code mt-0.5">Gerbang Autentikasi JWT &amp; 3-Role RBAC</p>
+                </div>
+                <span class="text-[9.5px] font-code font-bold px-2 py-1 bg-cardWhite border-2 border-borderWood shadow-pixel-sm text-accentGreen">
+                    JWT • BCRYPT
+                </span>
             </div>
-            <!-- Role Selector Tabs: Guest vs Admin -->
-            <div class="mb-5">
+            <!-- Role Selector Tabs: Viewer vs Analyst vs Admin -->
+            <div class="mb-4">
                 <label
                     class="block text-xs font-bold text-textMain uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <span class="w-2 h-2 bg-accentRust"></span>
-                    <span>PILIH AKSES PERAN:</span>
+                    <span>PILIH PERAN AKSES (3-ROLE RBAC):</span>
                 </label>
-                <div class="grid grid-cols-2 gap-3">
-                    <!-- Guest Tab Button -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <!-- Viewer Tab Button -->
                     <button
-                        class="bloop-interactive p-3 border-2 border-accentGreen bg-[#F2F8F1] shadow-pixel text-left relative focus:outline-none role-selected-guest transition-colors"
-                        id="tabGuestBtn" onclick="setRole('guest')" type="button">
-                        <div class="flex items-center gap-2">
-                            <div
-                                class="w-6 h-6 bg-[#E8F2E6] border border-borderWood flex items-center justify-center text-accentGreen flex-shrink-0">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5"
-                                    viewbox="0 0 24 24">
-                                    <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                                        stroke-linecap="round" stroke-linejoin="round"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <span class="block font-extrabold text-xs text-textMain">GUEST</span>
-                                <span class="block text-[9px] text-textMuted font-code">Analis Publik</span>
-                            </div>
+                        class="bloop-interactive p-2.5 border-2 border-purple-700 bg-[#F8F3FF] shadow-pixel text-left relative focus:outline-none transition-colors"
+                        id="tabViewerBtn" onclick="setRole('viewer')" type="button">
+                        <div class="flex flex-col gap-1">
+                            <span class="block font-extrabold text-[11px] text-textMain">VIEWER</span>
+                            <span class="block text-[8.5px] text-textMuted font-code leading-tight">Read-Only Mitra</span>
                         </div>
                         <span
-                            class="absolute -top-2 right-2 bg-accentGreen text-white text-[8px] font-bold px-1 border border-borderWood shadow-pixel-sm uppercase"
-                            id="guestActiveBadge">AKTIF</span>
+                            class="absolute -top-2 right-1.5 bg-purple-700 text-white text-[7.5px] font-bold px-1 border border-borderWood shadow-pixel-sm uppercase"
+                            id="viewerActiveBadge">AKTIF</span>
+                    </button>
+                    <!-- Analyst Tab Button -->
+                    <button
+                        class="bloop-interactive p-2.5 border-2 border-borderWood bg-cardWhite shadow-pixel text-left relative focus:outline-none transition-colors"
+                        id="tabAnalystBtn" onclick="setRole('analyst')" type="button">
+                        <div class="flex flex-col gap-1">
+                            <span class="block font-extrabold text-[11px] text-textMain">ANALYST</span>
+                            <span class="block text-[8.5px] text-textMuted font-code leading-tight">Ingesti &amp; HITL</span>
+                        </div>
+                        <span
+                            class="absolute -top-2 right-1.5 bg-accentGreen text-white text-[7.5px] font-bold px-1 border border-borderWood shadow-pixel-sm uppercase hidden"
+                            id="analystActiveBadge">AKTIF</span>
                     </button>
                     <!-- Admin Tab Button -->
                     <button
-                        class="bloop-interactive p-3 border-2 border-borderWood bg-cardWhite shadow-pixel text-left relative focus:outline-none transition-colors"
+                        class="bloop-interactive p-2.5 border-2 border-borderWood bg-cardWhite shadow-pixel text-left relative focus:outline-none transition-colors"
                         id="tabAdminBtn" onclick="setRole('admin')" type="button">
-                        <div class="flex items-center gap-2">
-                            <div
-                                class="w-6 h-6 bg-[#FBECE9] border border-borderWood flex items-center justify-center text-accentRust flex-shrink-0">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5"
-                                    viewbox="0 0 24 24">
-                                    <path
-                                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                                        stroke-linecap="round" stroke-linejoin="round"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <span class="block font-extrabold text-xs text-textMain">ADMIN</span>
-                                <span class="block text-[9px] text-textMuted font-code">Knowledge</span>
-                            </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="block font-extrabold text-[11px] text-textMain">ADMIN</span>
+                            <span class="block text-[8.5px] text-textMuted font-code leading-tight">Leksikon &amp; Forge</span>
                         </div>
                         <span
-                            class="absolute -top-2 right-2 bg-accentRust text-white text-[8px] font-bold px-1 border border-borderWood shadow-pixel-sm uppercase hidden"
+                            class="absolute -top-2 right-1.5 bg-accentRust text-white text-[7.5px] font-bold px-1 border border-borderWood shadow-pixel-sm uppercase hidden"
                             id="adminActiveBadge">AKTIF</span>
                     </button>
                 </div>
             </div>
-            <!-- State Admin: Credentials Form (Hidden by default in guest mode) -->
-            <div class="hidden mb-5" id="adminContentSection">
+            <!-- Credentials Form (Active for all 3 JWT RBAC roles) -->
+            <div class="mb-4" id="adminContentSection">
                 <div class="bg-[#DDD0B8] border-2 border-borderWood p-4 shadow-pixel">
                     <div class="flex items-center justify-between border-b border-borderWood/30 pb-1.5 mb-3">
                         <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 bg-accentRust"></span>
-                            <span class="font-extrabold text-[11px] text-textMain uppercase">KREDENSIAL
-                                ADMINISTRATOR</span>
+                            <span class="w-2 h-2 bg-accentRust" id="credDot"></span>
+                            <span class="font-extrabold text-[11px] text-textMain uppercase" id="credHeaderTitle">KREDENSIAL VIEWER (LEVEL 1)</span>
                         </div>
-                        <span
-                            class="text-[9px] font-code bg-cardWhite px-1.5 py-0.2 border border-borderWood text-accentRust font-bold">LEVEL
-                            2</span>
+                        <button onclick="fillDemoCredentials()" type="button"
+                            class="text-[9px] font-code bg-cardWhite hover:bg-[#FFF5E6] px-1.5 py-0.5 border border-borderWood text-textMain font-bold">
+                            [ ISI AKUN DEMO ]
+                        </button>
                     </div>
                     <!-- Username -->
                     <div class="mb-3">
                         <div class="flex justify-between items-center mb-1">
                             <label class="text-xs font-bold text-textMain" for="adminUsername">USERNAME</label>
-                            <span class="text-[10px] font-code text-textMuted">admin_nlpayy</span>
+                            <span class="text-[10px] font-code text-textMuted" id="demoUserHint">viewer_mitra</span>
                         </div>
                         <input
                             class="w-full bg-cardWhite border-2 border-borderWood px-3 py-1.5 text-xs font-code text-textMain shadow-pixel-sm focus:outline-none focus:border-accentRust placeholder:text-[#A8988B]"
-                            id="adminUsername" type="text" value="admin_nlpayy" />
+                            id="adminUsername" type="text" value="viewer_mitra" />
                     </div>
                     <!-- Password -->
                     <div>
@@ -252,22 +252,24 @@
                         </div>
                         <input
                             class="w-full bg-cardWhite border-2 border-borderWood px-3 py-1.5 text-xs font-code text-textMain shadow-pixel-sm focus:outline-none focus:border-accentRust placeholder:text-[#A8988B]"
-                            id="adminPassword" type="password" value="fastapi_nlp_research_2025" />
+                            id="adminPassword" type="password" value="viewer_nlpayy_2026" />
                     </div>
+                    <p class="mt-2.5 text-[9.5px] font-code text-textMuted leading-snug" id="rolePermissionDesc">
+                        Hak Akses Viewer: Melihat dashboard benchmark, riwayat eksperimen, dan uji klasifikasi (tanpa hak koreksi HITL/Admin).
+                    </p>
                 </div>
             </div>
             <!-- Action Buttons: Submit & Reset -->
             <div class="flex flex-col sm:flex-row items-center gap-3">
                 <!-- Main Submit Button -->
                 <button
-                    class="bloop-interactive w-full sm:flex-1 py-3 px-4 bg-accentGreen hover:bg-accentGreenLight text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2"
+                    class="bloop-interactive w-full sm:flex-1 py-3 px-4 bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2"
                     id="loginSubmitBtn" onclick="executeLogin()" type="button">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
                         <path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round"
                             stroke-width="2.5"></path>
                     </svg>
-                    <span class="tracking-wide uppercase" id="submitBtnText">MASUK SEBAGAI GUEST (LANGSUNG KE
-                        INGESTI)</span>
+                    <span class="tracking-wide uppercase" id="submitBtnText">AUTENTIKASI JWT (VIEWER)</span>
                 </button>
                 <!-- Reset Button -->
                 <button
@@ -281,6 +283,12 @@
                     <span>RESET</span>
                 </button>
             </div>
+            <!-- Quick Guest Bypass for Fast Demo -->
+            <div class="mt-3 text-center">
+                <button onclick="enterAsPublicGuest()" type="button" class="text-[10px] font-code font-bold text-textMuted hover:text-accentGreen underline">
+                    Lanjutkan sebagai Tamu Publik Tanpa Token (Mode Eksplorasi) &rarr;
+                </button>
+            </div>
             <!-- Login Feedback Banner -->
             <div class="mt-4 p-3 bg-[#E9FFEC] border-2 border-borderWood shadow-pixel text-xs font-code text-accentGreen items-center justify-between hidden"
                 id="loginFeedbackBanner">
@@ -288,8 +296,7 @@
                     <span class="w-2 h-2 rounded-full bg-accentGreen animate-ping"></span>
                     <span class="font-bold" id="feedbackMessage">Otentikasi Berhasil! Mengalihkan ke sistem...</span>
                 </div>
-                <span class="text-[9px] font-bold bg-white px-1.5 py-0.5 border border-borderWood text-textMain">200
-                    OK</span>
+                <span class="text-[9px] font-bold bg-white px-1.5 py-0.5 border border-borderWood text-textMain" id="feedbackHttpBadge">200 OK</span>
             </div>
         </main>
         <!-- Standalone 3D Long Pixel Blade (Utuh, Panjang & Proporsional, Mengambang Bebas di Canvas) -->
@@ -500,7 +507,7 @@
     </div>
     <!-- Interactive JavaScript Logic -->
     <script>
-        let activeRole = 'guest';
+        let activeRole = 'analyst';
 
         const purplePalette = {
             highlight: '#F3E8FF',
@@ -511,9 +518,23 @@
             pommel: '#C084FC',
             pommelTip: '#7E22CE',
             glowClass: 'glow-purple',
-            badgeText: '✦ AMETHYST OBSIDIAN BLADE',
+            badgeText: '✦ AMETHYST VIEWER BLADE',
             badgeClass: 'text-purple-700',
             sparkleColor: '#9333EA'
+        };
+
+        const emeraldPalette = {
+            highlight: '#DCFCE7',
+            sparkle: '#FFFFFF',
+            main: ['#86EFAC', '#4ADE80', '#22C55E', '#16A34A', '#15803D', '#166534'],
+            edge: ['#14532D', '#166534', '#15803D', '#16A34A', '#052E16'],
+            jewel: '#BBF7D0',
+            pommel: '#4ADE80',
+            pommelTip: '#15803D',
+            glowClass: 'glow-emerald',
+            badgeText: '❖ EMERALD ANALYST BLADE',
+            badgeClass: 'text-emerald-800',
+            sparkleColor: '#16A34A'
         };
 
         const goldPalette = {
@@ -525,14 +546,44 @@
             pommel: '#FACC15',
             pommelTip: '#B45309',
             glowClass: 'glow-gold',
-            badgeText: '★ RADIANT SUNFORGED BLADE',
+            badgeText: '★ RADIANT ADMIN BLADE',
             badgeClass: 'text-amber-800',
             sparkleColor: '#F59E0B'
         };
 
+        const ROLE_PRESETS = {
+            viewer: {
+                user: 'viewer_mitra',
+                pass: 'viewer_nlpayy_2026',
+                header: 'KREDENSIAL VIEWER (LEVEL 1 — READ-ONLY)',
+                desc: 'Hak Akses Viewer: Melihat dashboard benchmark, Experiment Registry, dan uji klasifikasi (tanpa hak koreksi HITL/Admin).',
+                btnText: 'AUTENTIKASI JWT (VIEWER)',
+                btnClass: 'bloop-interactive w-full sm:flex-1 py-3 px-4 bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2',
+                palette: purplePalette
+            },
+            analyst: {
+                user: 'analis_ivosights',
+                pass: 'analyst_nlpayy_2026',
+                header: 'KREDENSIAL ANALYST (LEVEL 2 — HITL & INGESTI)',
+                desc: 'Hak Akses Analyst: Ekstraksi YouTube/CSV, analisis 4 model, pengiriman koreksi HITL Active Learning, dan ekspor PDF/CSV/Excel.',
+                btnText: 'AUTENTIKASI JWT (ANALYST)',
+                btnClass: 'bloop-interactive w-full sm:flex-1 py-3 px-4 bg-accentGreen hover:bg-accentGreenLight text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2',
+                palette: emeraldPalette
+            },
+            admin: {
+                user: 'admin_nlpayy',
+                pass: 'fastapi_nlp_research_2025',
+                header: 'KREDENSIAL ADMINISTRATOR (LEVEL 3 — FULL CONTROL)',
+                desc: 'Hak Akses Admin: Seluruh akses Analyst + verifikasi antrean HITL, kelola kamus leksikon dinamis, manajemen user, dan pemicu Retraining Forge.',
+                btnText: 'AUTENTIKASI JWT (ADMIN)',
+                btnClass: 'bloop-interactive w-full sm:flex-1 py-3 px-4 bg-accentRust hover:bg-[#8F2B1D] text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2',
+                palette: goldPalette
+            }
+        };
+
         function updateBladeColors(palette) {
             const mesh = document.getElementById('pixelBladeMesh');
-            mesh.classList.remove('glow-purple', 'glow-gold');
+            mesh.classList.remove('glow-purple', 'glow-emerald', 'glow-gold');
             mesh.classList.add(palette.glowClass);
 
             document.querySelectorAll('.blade-highlight').forEach(el => el.setAttribute('fill', palette.highlight));
@@ -560,44 +611,42 @@
         }
 
         function setRole(role) {
-            activeRole = role;
+            activeRole = ROLE_PRESETS[role] ? role : 'analyst';
+            const cfg = ROLE_PRESETS[activeRole];
 
-            const guestBtn = document.getElementById('tabGuestBtn');
-            const adminBtn = document.getElementById('tabAdminBtn');
-            const guestBadge = document.getElementById('guestActiveBadge');
-            const adminBadge = document.getElementById('adminActiveBadge');
-            const adminSection = document.getElementById('adminContentSection');
-            const submitBtn = document.getElementById('loginSubmitBtn');
-            const submitText = document.getElementById('submitBtnText');
-            const banner = document.getElementById('loginFeedbackBanner');
+            const tabs = {
+                viewer: { btn: document.getElementById('tabViewerBtn'), badge: document.getElementById('viewerActiveBadge'), activeCls: 'border-purple-700 bg-[#F8F3FF]' },
+                analyst: { btn: document.getElementById('tabAnalystBtn'), badge: document.getElementById('analystActiveBadge'), activeCls: 'border-accentGreen bg-[#F2F8F1]' },
+                admin: { btn: document.getElementById('tabAdminBtn'), badge: document.getElementById('adminActiveBadge'), activeCls: 'border-accentRust bg-[#FBF2F0]' }
+            };
 
-            banner.classList.add('hidden');
+            Object.keys(tabs).forEach(k => {
+                const t = tabs[k];
+                if (!t.btn || !t.badge) return;
+                if (k === activeRole) {
+                    t.btn.className = `bloop-interactive p-2.5 border-2 ${t.activeCls} shadow-pixel text-left relative focus:outline-none transition-colors`;
+                    t.badge.classList.remove('hidden');
+                } else {
+                    t.btn.className = 'bloop-interactive p-2.5 border-2 border-borderWood bg-cardWhite shadow-pixel text-left relative focus:outline-none transition-colors';
+                    t.badge.classList.add('hidden');
+                }
+            });
 
-            if (role === 'guest') {
-                guestBtn.className = "bloop-interactive p-3 border-2 border-accentGreen bg-[#F2F8F1] shadow-pixel text-left relative focus:outline-none role-selected-guest transition-colors";
-                adminBtn.className = "bloop-interactive p-3 border-2 border-borderWood bg-cardWhite shadow-pixel text-left relative focus:outline-none transition-colors";
-                guestBadge.classList.remove('hidden');
-                adminBadge.classList.add('hidden');
+            document.getElementById('credHeaderTitle').textContent = cfg.header;
+            document.getElementById('demoUserHint').textContent = cfg.user;
+            document.getElementById('rolePermissionDesc').textContent = cfg.desc;
+            document.getElementById('loginSubmitBtn').className = cfg.btnClass;
+            document.getElementById('submitBtnText').textContent = cfg.btnText;
+            document.getElementById('loginFeedbackBanner').classList.add('hidden');
 
-                adminSection.classList.add('hidden');
+            fillDemoCredentials();
+            updateBladeColors(cfg.palette);
+        }
 
-                submitBtn.className = "bloop-interactive w-full sm:flex-1 py-3 px-4 bg-accentGreen hover:bg-accentGreenLight text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2";
-                submitText.textContent = "MASUK SEBAGAI GUEST (LANGSUNG KE INGESTI)";
-
-                updateBladeColors(purplePalette);
-            } else {
-                adminBtn.className = "bloop-interactive p-3 border-2 border-accentRust bg-[#FBF2F0] shadow-pixel text-left relative focus:outline-none transition-colors";
-                guestBtn.className = "bloop-interactive p-3 border-2 border-borderWood bg-cardWhite shadow-pixel text-left relative focus:outline-none transition-colors";
-                adminBadge.classList.remove('hidden');
-                guestBadge.classList.add('hidden');
-
-                adminSection.classList.remove('hidden');
-
-                submitBtn.className = "bloop-interactive w-full sm:flex-1 py-3 px-4 bg-accentRust hover:bg-[#8F2B1D] text-white font-extrabold text-xs sm:text-sm border-2 border-borderWood shadow-pixel-md flex items-center justify-center gap-2";
-                submitText.textContent = "MASUK SEBAGAI ADMIN";
-
-                updateBladeColors(goldPalette);
-            }
+        function fillDemoCredentials() {
+            const cfg = ROLE_PRESETS[activeRole] || ROLE_PRESETS.analyst;
+            document.getElementById('adminUsername').value = cfg.user;
+            document.getElementById('adminPassword').value = cfg.pass;
         }
 
         function togglePasswordVisibility() {
@@ -613,54 +662,80 @@
             }, 350);
         }
 
-        function executeLogin() {
+        function enterAsPublicGuest() {
+            sessionStorage.removeItem('nlpayy_token');
+            sessionStorage.setItem('nlpayy_role', 'guest');
+            sessionStorage.setItem('nlpayy_user', 'Guest Public');
+            window.location.href = 'ingestion.html';
+        }
+
+        async function executeLogin() {
             const banner = document.getElementById('loginFeedbackBanner');
             const msg = document.getElementById('feedbackMessage');
+            const httpBadge = document.getElementById('feedbackHttpBadge');
             const submitBtn = document.getElementById('loginSubmitBtn');
 
             submitBtn.classList.add('scale-95');
             setTimeout(() => submitBtn.classList.remove('scale-95'), 120);
-
             inspectBlade();
+
+            const username = document.getElementById('adminUsername').value.trim();
+            const password = document.getElementById('adminPassword').value;
 
             banner.classList.remove('hidden');
             banner.classList.add('flex');
 
-            if (activeRole === 'guest') {
-                sessionStorage.setItem('nlpayy_role', 'guest');
-                sessionStorage.setItem('nlpayy_user', 'Guest Analyst');
-                msg.textContent = "Sesi Tamu Terverifikasi! Mengarahkan ke Ingesti & Benchmark...";
-                banner.className = "mt-4 p-3 bg-[#E9FFEC] border-2 border-borderWood shadow-pixel text-xs font-code text-accentGreen flex items-center justify-between";
-                setTimeout(() => {
-                    window.location.href = 'ingestion.html';
-                }, 650);
-            } else {
-                const username = document.getElementById('adminUsername').value.trim() || 'admin_nlpayy';
-                const password = document.getElementById('adminPassword').value;
-                if (!password) {
-                    msg.textContent = "Kata sandi administrator tidak boleh kosong!";
+            if (!username || !password) {
+                msg.textContent = "Username dan kata sandi wajib diisi!";
+                if (httpBadge) httpBadge.textContent = "422 ERR";
+                banner.className = "mt-4 p-3 bg-[#FEE2E2] border-2 border-borderWood shadow-pixel text-xs font-code text-red-700 flex items-center justify-between";
+                return;
+            }
+
+            try {
+                const loginUrl = window.location.port === '8000' ? '/api/auth/login' : 'http://localhost:8000/api/auth/login';
+                const res = await fetch(loginUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username, password: password })
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    msg.textContent = data.detail || "Autentikasi gagal (Username atau kata sandi salah).";
+                    if (httpBadge) httpBadge.textContent = `${res.status} DENIED`;
                     banner.className = "mt-4 p-3 bg-[#FEE2E2] border-2 border-borderWood shadow-pixel text-xs font-code text-red-700 flex items-center justify-between";
                     return;
                 }
-                sessionStorage.setItem('nlpayy_role', 'admin');
-                sessionStorage.setItem('nlpayy_user', username);
-                msg.textContent = `Kredensial Admin (${username}) Berhasil! Mengarahkan ke Sistem...`;
-                banner.className = "mt-4 p-3 bg-[#FFF5E6] border-2 border-borderWood shadow-pixel text-xs font-code text-accentRust flex items-center justify-between";
+
+                const verifiedRole = (data.user && data.user.role) ? data.user.role : activeRole;
+                const verifiedUser = (data.user && data.user.username) ? data.user.username : username;
+
+                sessionStorage.setItem('nlpayy_token', data.access_token);
+                sessionStorage.setItem('nlpayy_role', verifiedRole);
+                sessionStorage.setItem('nlpayy_user', verifiedUser);
+
+                msg.textContent = `JWT Terverifikasi: ${verifiedUser} (${verifiedRole.toUpperCase()}). Mengalihkan...`;
+                if (httpBadge) httpBadge.textContent = "200 JWT";
+                banner.className = "mt-4 p-3 bg-[#E9FFEC] border-2 border-borderWood shadow-pixel text-xs font-code text-accentGreen flex items-center justify-between";
+
                 setTimeout(() => {
-                    window.location.href = 'ingestion.html';
-                }, 650);
+                    window.location.href = verifiedRole === 'admin' ? 'admin.html' : 'ingestion.html';
+                }, 600);
+            } catch (err) {
+                msg.textContent = "Gagal menghubungi server autentikasi FastAPI: " + err.message;
+                if (httpBadge) httpBadge.textContent = "NET ERR";
+                banner.className = "mt-4 p-3 bg-[#FEE2E2] border-2 border-borderWood shadow-pixel text-xs font-code text-red-700 flex items-center justify-between";
             }
         }
 
         function resetForm() {
-            document.getElementById('adminUsername').value = 'admin_nlpayy';
-            document.getElementById('adminPassword').value = 'fastapi_nlp_research_2025';
-            setRole('guest');
+            setRole('analyst');
         }
 
         // Default initialization
         window.addEventListener('DOMContentLoaded', () => {
-            setRole('guest');
+            setRole('analyst');
         });
     </script>
 </body>
