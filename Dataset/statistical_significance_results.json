@@ -1,76 +1,76 @@
 {
-  "evaluated_at": "2026-12-07T13:11:57Z",
-  "protocol": "Zero-Leakage Evaluation (Train N=11,744 vs Unseen Gold Holdout N=2,000)",
+  "evaluated_at": "2026-12-08T11:44:51Z",
+  "protocol": "Zero-Leakage Evaluation (Train N=29,225 vs Unseen Gold Holdout N=2,000)",
   "dataset_test_size": 2000,
   "mcnemar_pairwise_tests": [
     {
       "pair": "Complement Naive Bayes vs IndoBERT (Fine-Tuned)",
       "model_a": "Complement Naive Bayes",
       "model_b": "IndoBERT (Fine-Tuned)",
-      "accuracy_a": 68.3,
-      "accuracy_b": 67.45,
-      "delta_accuracy": 0.85,
+      "accuracy_a": 71.25,
+      "accuracy_b": 68.9,
+      "delta_accuracy": 2.35,
       "contingency": {
-        "both_correct_n11": 1128,
-        "a_only_correct_n10": 238,
-        "b_only_correct_n01": 221,
-        "both_wrong_n00": 413
+        "both_correct_n11": 1240,
+        "a_only_correct_n10": 185,
+        "b_only_correct_n01": 138,
+        "both_wrong_n00": 437
       },
-      "chi2_continuity_corrected": 0.5577,
-      "p_value_exact": 0.455211,
-      "significant_alpha_0_05": false,
-      "interpretation": "Tidak berbeda signifikan secara statistik (p >= 0.05); akurasi kedua model setara."
+      "chi2_continuity_corrected": 6.5511,
+      "p_value_exact": 0.010371,
+      "significant_alpha_0_05": true,
+      "interpretation": "Berbeda signifikan secara statistik (p < 0.05); Complement Naive Bayes lebih unggul."
     },
     {
       "pair": "Complement Naive Bayes vs SVM (LinearSVC)",
       "model_a": "Complement Naive Bayes",
       "model_b": "SVM (LinearSVC)",
-      "accuracy_a": 68.3,
-      "accuracy_b": 62.0,
-      "delta_accuracy": 6.3,
+      "accuracy_a": 71.25,
+      "accuracy_b": 70.9,
+      "delta_accuracy": 0.35,
       "contingency": {
-        "both_correct_n11": 1106,
-        "a_only_correct_n10": 260,
-        "b_only_correct_n01": 134,
-        "both_wrong_n00": 500
+        "both_correct_n11": 1334,
+        "a_only_correct_n10": 91,
+        "b_only_correct_n01": 84,
+        "both_wrong_n00": 491
       },
-      "chi2_continuity_corrected": 39.6574,
-      "p_value_exact": 0.0,
-      "significant_alpha_0_05": true,
-      "interpretation": "Berbeda signifikan secara statistik (p < 0.05); Complement Naive Bayes lebih unggul."
+      "chi2_continuity_corrected": 0.2057,
+      "p_value_exact": 0.650272,
+      "significant_alpha_0_05": false,
+      "interpretation": "Tidak berbeda signifikan secara statistik (p >= 0.05); akurasi kedua model setara."
     },
     {
       "pair": "IndoBERT (Fine-Tuned) vs SVM (LinearSVC)",
       "model_a": "IndoBERT (Fine-Tuned)",
       "model_b": "SVM (LinearSVC)",
-      "accuracy_a": 67.45,
-      "accuracy_b": 62.0,
-      "delta_accuracy": 5.45,
+      "accuracy_a": 68.9,
+      "accuracy_b": 70.9,
+      "delta_accuracy": -2.0,
       "contingency": {
-        "both_correct_n11": 1104,
-        "a_only_correct_n10": 245,
-        "b_only_correct_n01": 136,
-        "both_wrong_n00": 515
+        "both_correct_n11": 1275,
+        "a_only_correct_n10": 103,
+        "b_only_correct_n01": 143,
+        "both_wrong_n00": 479
       },
-      "chi2_continuity_corrected": 30.6142,
-      "p_value_exact": 0.0,
+      "chi2_continuity_corrected": 6.1829,
+      "p_value_exact": 0.01274,
       "significant_alpha_0_05": true,
-      "interpretation": "Berbeda signifikan secara statistik (p < 0.05); IndoBERT (Fine-Tuned) lebih unggul."
+      "interpretation": "Berbeda signifikan secara statistik (p < 0.05); SVM (LinearSVC) lebih unggul."
     },
     {
       "pair": "Complement Naive Bayes vs Custom Lexicon",
       "model_a": "Complement Naive Bayes",
       "model_b": "Custom Lexicon",
-      "accuracy_a": 68.3,
-      "accuracy_b": 54.85,
-      "delta_accuracy": 13.45,
+      "accuracy_a": 71.25,
+      "accuracy_b": 61.75,
+      "delta_accuracy": 9.5,
       "contingency": {
-        "both_correct_n11": 930,
-        "a_only_correct_n10": 436,
-        "b_only_correct_n01": 167,
-        "both_wrong_n00": 467
+        "both_correct_n11": 1066,
+        "a_only_correct_n10": 359,
+        "b_only_correct_n01": 169,
+        "both_wrong_n00": 406
       },
-      "chi2_continuity_corrected": 119.1111,
+      "chi2_continuity_corrected": 67.6534,
       "p_value_exact": 0.0,
       "significant_alpha_0_05": true,
       "interpretation": "Berbeda signifikan secara statistik (p < 0.05); Complement Naive Bayes lebih unggul."
@@ -79,16 +79,16 @@
       "pair": "IndoBERT (Fine-Tuned) vs Custom Lexicon",
       "model_a": "IndoBERT (Fine-Tuned)",
       "model_b": "Custom Lexicon",
-      "accuracy_a": 67.45,
-      "accuracy_b": 54.85,
-      "delta_accuracy": 12.6,
+      "accuracy_a": 68.9,
+      "accuracy_b": 61.75,
+      "delta_accuracy": 7.15,
       "contingency": {
-        "both_correct_n11": 921,
-        "a_only_correct_n10": 428,
-        "b_only_correct_n01": 176,
-        "both_wrong_n00": 475
+        "both_correct_n11": 1051,
+        "a_only_correct_n10": 327,
+        "b_only_correct_n01": 184,
+        "both_wrong_n00": 438
       },
-      "chi2_continuity_corrected": 104.3063,
+      "chi2_continuity_corrected": 39.4599,
       "p_value_exact": 0.0,
       "significant_alpha_0_05": true,
       "interpretation": "Berbeda signifikan secara statistik (p < 0.05); IndoBERT (Fine-Tuned) lebih unggul."
@@ -97,16 +97,16 @@
       "pair": "SVM (LinearSVC) vs Custom Lexicon",
       "model_a": "SVM (LinearSVC)",
       "model_b": "Custom Lexicon",
-      "accuracy_a": 62.0,
-      "accuracy_b": 54.85,
-      "delta_accuracy": 7.15,
+      "accuracy_a": 70.9,
+      "accuracy_b": 61.75,
+      "delta_accuracy": 9.15,
       "contingency": {
-        "both_correct_n11": 891,
-        "a_only_correct_n10": 349,
-        "b_only_correct_n01": 206,
-        "both_wrong_n00": 554
+        "both_correct_n11": 1084,
+        "a_only_correct_n10": 334,
+        "b_only_correct_n01": 151,
+        "both_wrong_n00": 431
       },
-      "chi2_continuity_corrected": 36.3315,
+      "chi2_continuity_corrected": 68.2969,
       "p_value_exact": 0.0,
       "significant_alpha_0_05": true,
       "interpretation": "Berbeda signifikan secara statistik (p < 0.05); SVM (LinearSVC) lebih unggul."
@@ -115,35 +115,35 @@
   "ablation_study": [
     {
       "run_code": "EXP-ABL-001",
-      "configuration": "Full Pipeline (Slang + Word 1-3 + Char 3-5 + 11 Signals + Sarcasm)",
-      "accuracy": 67.85,
-      "macro_f1": 67.2,
-      "cohen_kappa": 0.5718,
+      "configuration": "Full Pipeline (Slang + Word 1-3 + Char 3-5 + 15 Signals + Sarcasm)",
+      "accuracy": 71.3,
+      "macro_f1": 71.11,
+      "cohen_kappa": 0.6174,
       "delta_macro_f1_vs_full": 0.0
     },
     {
       "run_code": "EXP-ABL-002",
-      "configuration": "Ablation: Tanpa 11 Sinyal Linguistik & Aturan Sarkasme",
-      "accuracy": 66.25,
-      "macro_f1": 65.88,
-      "cohen_kappa": 0.5504,
-      "delta_macro_f1_vs_full": -1.32
+      "configuration": "Ablation: Tanpa 15 Sinyal Linguistik & Aturan Sarkasme",
+      "accuracy": 70.2,
+      "macro_f1": 70.1,
+      "cohen_kappa": 0.6027,
+      "delta_macro_f1_vs_full": -1.01
     },
     {
       "run_code": "EXP-ABL-003",
       "configuration": "Ablation: Tanpa Character N-Gram (Hanya Word TF-IDF + Slang)",
-      "accuracy": 65.95,
-      "macro_f1": 65.81,
-      "cohen_kappa": 0.5462,
-      "delta_macro_f1_vs_full": -1.39
+      "accuracy": 69.9,
+      "macro_f1": 69.74,
+      "cohen_kappa": 0.5988,
+      "delta_macro_f1_vs_full": -1.37
     },
     {
       "run_code": "EXP-ABL-004",
       "configuration": "Ablation Baseline: Unigram Mentah Tanpa Normalisasi Slang",
-      "accuracy": 63.2,
-      "macro_f1": 63.1,
-      "cohen_kappa": 0.5096,
-      "delta_macro_f1_vs_full": -4.1
+      "accuracy": 65.7,
+      "macro_f1": 65.74,
+      "cohen_kappa": 0.5424,
+      "delta_macro_f1_vs_full": -5.37
     }
   ],
   "hyperparameter_tuning": [
@@ -151,81 +151,81 @@
       "run_code": "EXP-TUNE-NB-001",
       "model": "ComplementNB",
       "param": "alpha=0.15",
-      "accuracy": 68.05,
-      "precision_macro": 68.71,
-      "recall_macro": 68.37,
-      "macro_f1": 67.41,
-      "cohen_kappa": 0.5745
+      "accuracy": 71.05,
+      "precision_macro": 71.14,
+      "recall_macro": 71.2,
+      "macro_f1": 70.86,
+      "cohen_kappa": 0.614
     },
     {
       "run_code": "EXP-TUNE-NB-002",
       "model": "ComplementNB",
       "param": "alpha=0.35",
-      "accuracy": 67.85,
-      "precision_macro": 68.48,
-      "recall_macro": 68.16,
-      "macro_f1": 67.2,
-      "cohen_kappa": 0.5718
+      "accuracy": 71.3,
+      "precision_macro": 71.38,
+      "recall_macro": 71.44,
+      "macro_f1": 71.11,
+      "cohen_kappa": 0.6174
     },
     {
       "run_code": "EXP-TUNE-NB-003",
       "model": "ComplementNB",
       "param": "alpha=0.75",
-      "accuracy": 68.0,
-      "precision_macro": 68.66,
-      "recall_macro": 68.3,
-      "macro_f1": 67.38,
-      "cohen_kappa": 0.5738
+      "accuracy": 71.4,
+      "precision_macro": 71.45,
+      "recall_macro": 71.55,
+      "macro_f1": 71.19,
+      "cohen_kappa": 0.6187
     },
     {
       "run_code": "EXP-TUNE-NB-004",
       "model": "ComplementNB",
       "param": "alpha=1.5",
-      "accuracy": 67.5,
-      "precision_macro": 68.21,
-      "recall_macro": 67.79,
-      "macro_f1": 66.82,
-      "cohen_kappa": 0.5671
+      "accuracy": 71.4,
+      "precision_macro": 71.46,
+      "recall_macro": 71.54,
+      "macro_f1": 71.18,
+      "cohen_kappa": 0.6187
     },
     {
       "run_code": "EXP-TUNE-SVM-001",
       "model": "LinearSVC",
       "param": "C=0.1",
-      "accuracy": 60.9,
-      "precision_macro": 63.93,
-      "recall_macro": 60.76,
-      "macro_f1": 60.63,
-      "cohen_kappa": 0.4773
+      "accuracy": 70.4,
+      "precision_macro": 70.44,
+      "recall_macro": 70.5,
+      "macro_f1": 70.13,
+      "cohen_kappa": 0.6052
     },
     {
       "run_code": "EXP-TUNE-SVM-002",
       "model": "LinearSVC",
       "param": "C=0.25",
-      "accuracy": 61.55,
-      "precision_macro": 63.9,
-      "recall_macro": 61.44,
-      "macro_f1": 61.32,
-      "cohen_kappa": 0.4861
+      "accuracy": 70.85,
+      "precision_macro": 70.93,
+      "recall_macro": 70.97,
+      "macro_f1": 70.56,
+      "cohen_kappa": 0.6112
     },
     {
       "run_code": "EXP-TUNE-SVM-003",
       "model": "LinearSVC",
       "param": "C=0.5",
-      "accuracy": 62.3,
-      "precision_macro": 64.22,
-      "recall_macro": 62.21,
-      "macro_f1": 62.02,
-      "cohen_kappa": 0.4962
+      "accuracy": 70.95,
+      "precision_macro": 71.08,
+      "recall_macro": 71.08,
+      "macro_f1": 70.68,
+      "cohen_kappa": 0.6126
     },
     {
       "run_code": "EXP-TUNE-SVM-004",
       "model": "LinearSVC",
       "param": "C=1.0",
-      "accuracy": 62.25,
-      "precision_macro": 63.81,
-      "recall_macro": 62.21,
-      "macro_f1": 62.02,
-      "cohen_kappa": 0.4957
+      "accuracy": 71.05,
+      "precision_macro": 71.17,
+      "recall_macro": 71.17,
+      "macro_f1": 70.79,
+      "cohen_kappa": 0.6139
     }
   ]
 }

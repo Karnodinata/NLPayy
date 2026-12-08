@@ -55,17 +55,17 @@ NLPayy menyediakan platform web komparasi multi-model NLP terintegrasi yang meng
 
 ## 4. Evaluasi Empiris & Statistik pada Gold Standard (`N = 2.000` Unseen)
 
-Dilatih pada `Dataset/dataset_general_corpus.csv` (**11.744 baris**) dan diuji secara *zero-leakage* pada `Dataset/gold_standard_testset.csv` (**2.000 baris**):
+Dilatih pada korpus Co-Training steril `Dataset/dataset_general_corpus.csv` (**29.225 baris**, 0% kebocoran) dan diuji secara *zero-leakage* pada `Dataset/gold_standard_testset.csv` (**2.000 baris**):
 
 | Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa | Avg Latency | RAM Delta (+) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 55,05% | 56,70% | 55,32% | 54,19% | 0,4005 | 0,25 ms | 0,59 MB |
-| **Complement Naive Bayes** | **68,30%** | **68,64%** | **68,57%** | **67,66%** | **0,5777** | 4,31 ms | 24,27 MB |
-| **SVM (LinearSVC)** | 62,00% | 64,01% | 61,92% | 61,80% | 0,4922 | 4,08 ms | 30,65 MB |
-| **IndoBERT (Fine-Tuned)** | 67,45% | 68,10% | 67,49% | 67,22% | 0,5656 | 19,39 ms | 630,44 MB (+616,93 MB VRAM) |
+| **Custom Lexicon** | 61,75% | 62,48% | 61,89% | 61,80% | 0,4897 | 0,34 ms | 0,59 MB |
+| **Complement Naive Bayes** | **71,25%** | **71,34%** | **71,40%** | **71,05%** | **0,6167** | 6,44 ms | 24,27 MB |
+| **SVM (LinearSVC)** | 70,90% | 70,95% | 71,02% | 70,56% | 0,6119 | 7,01 ms | 30,65 MB |
+| **IndoBERT (Fine-Tuned)** | 68,90% | 69,09% | 68,94% | 68,69% | 0,5850 | 35,53 ms | 630,44 MB (+616,93 MB VRAM) |
 
-- **Temuan McNemar's Test**: Perbandingan `Complement NB vs IndoBERT` menghasilkan $\chi^2 = 0,5577$ dan $p = 0,4552$ (tidak berbeda signifikan pada $\alpha = 0,05$), membuktikan rekayasa fitur pada model probabilistik klasik mampu menyamai akurasi Transformer dengan biaya memori 26x lebih hemat. Lima pasangan lainnya berbeda signifikan ($p < 0,0001$).
-- **Temuan Ablation Study**: Penambahan normalisasi slang, char n-gram (3–5), dan 11 sinyal linguistik/sarkasme menaikkan Macro F1 sebesar **`+4,10%`** dibanding baseline unigram mentah (`63,10%` menjadi `67,20%`).
+- **Temuan McNemar's Test**: Perbandingan `Complement NB vs SVM` menghasilkan $\chi^2 = 0,2057$ dan $p = 0,6503$ (setara secara statistik), sementara keduanya unggul signifikan atas `IndoBERT` ($p = 0,0104$ & $p = 0,0127$) dan `Custom Lexicon` ($p < 0,0001$) dengan biaya memori 26x lebih hemat daripada IndoBERT.
+- **Temuan Ablation Study**: Penambahan normalisasi slang, char n-gram (3–5), dan 15 sinyal linguistik/sarkasme menaikkan Macro F1 sebesar **`+5,37%`** dibanding baseline unigram mentah (`65,74%` menjadi `71,11%`).
 
 ---
 

@@ -8,15 +8,15 @@
 
 ## Overview
 
-**NLPayy** is a production-ready, REST API-first full-stack web application engineered under the **CRISP-DM** methodology (**Skema 2: AI/Data Mining — D4 Teknologi Rekayasa Perangkat Lunak, Politeknik Negeri Subang**) to ingest, preprocess, classify, explain, and statistically benchmark Indonesian YouTube comments across **four distinct NLP paradigms**. While the underlying NLP engine and 11,744-row curated training corpus generalize across 7 Indonesian social media domains, the formal academic case study focuses on **public policy and political discourse on YouTube**, utilizing **PT Ivonesia Solusi Data (Ivosights)** as an independent R&D benchmarking and empirical observation environment.
+**NLPayy** is a production-ready, REST API-first full-stack web application engineered under the **CRISP-DM** methodology (**Skema 2: AI/Data Mining — D4 Teknologi Rekayasa Perangkat Lunak, Politeknik Negeri Subang**) to ingest, preprocess, classify, explain, and statistically benchmark Indonesian YouTube comments across **four distinct NLP paradigms**. While the underlying NLP engine and 29,225-row zero-leakage Co-Trained corpus generalize across 7 Indonesian social media domains, the formal academic case study focuses on **public policy and political discourse on YouTube**, utilizing **PT Ivonesia Solusi Data (Ivosights)** as an independent R&D benchmarking and empirical observation environment.
 
 ### Key Engineering & Research Highlights
 
 - **4 NLP Paradigms + Token-Level Explainable AI (XAI)**:
-  1. **Custom Rule-Augmented Lexicon**: Weighted Indonesian lexicon with 3-token negation windows, boosters/diminishers, contrastive clause weighting, sarcasm inversion, and rule-weight XAI attribution.
-  2. **Complement Naive Bayes**: Word (1-3) + Char-WB (3-5) TF-IDF fused with 11 structural/sarcasm signals (`MinMaxScaler`) and Bayesian log-odds XAI token attribution.
-  3. **Support Vector Machine (`LinearSVC`)**: Balanced margin classifier calibrated via 3-fold Platt Sigmoid Scaling (`CalibratedClassifierCV`) with averaged linear hyperplane XAI attribution.
-  4. **IndoBERT Transformer**: Fine-tuned `indobenchmark/indobert-base-p1` on CUDA GPU / CPU with WordPiece-aggregated multi-head `[CLS]` self-attention XAI attribution.
+  1. **Custom Rule-Augmented Lexicon**: Multi-domain Indonesian lexicon with 3-token negation windows, rhetorical complaint disambiguation, contrastive clause weighting, sarcasm inversion, and rule-weight XAI attribution.
+  2. **Complement Naive Bayes**: Word (1-3) + Char-WB (3-5) TF-IDF fused with 15 multi-domain structural/sarcasm signals (`MinMaxScaler`) and Bayesian log-odds XAI token attribution.
+  3. **Support Vector Machine (`LinearSVC`)**: L2-balanced margin classifier calibrated via 3-fold Platt Sigmoid Scaling (`CalibratedClassifierCV`) with averaged linear hyperplane XAI attribution.
+  4. **IndoBERT Transformer**: Co-Trained fine-tuned `indobenchmark/indobert-base-p1` on CUDA GPU / CPU with WordPiece-aggregated multi-head `[CLS]` self-attention XAI attribution.
 - **PostgreSQL Cloud (Supabase) + Automatic Local SQLite Fallback**: 6 relational tables (`users`, `analysis_sessions`, `comment_predictions`, `hitl_reviews`, `experiment_runs`, `lexicon_terms`) managed via SQLAlchemy 2.x ORM.
 - **JWT Authentication (`bcrypt` + HS256) & 3-Role RBAC**: Server-enforced authorization separating `Viewer` (read-only), `Analyst` (ingestion, analysis, HITL submission, export), and `Admin` (HITL approval, dynamic lexicon CRUD, user management, background retraining).
 - **Active Learning Human-in-the-Loop (HITL)**: Automatically ranks ambiguous comments using inter-model disagreement and top-1/top-2 probability margin uncertainty scores.
@@ -57,18 +57,18 @@ flowchart LR
 
 ## Gold Standard Benchmark & Scientific Evaluation (`N = 2,000` Unseen)
 
-Zero-leakage evaluation trained strictly on `Dataset/dataset_general_corpus.csv` (**11,744 rows**) and tested on `Dataset/gold_standard_testset.csv` (**2,000 unseen organic YouTube comments**):
+Zero-leakage evaluation trained strictly on `Dataset/dataset_general_corpus.csv` (**29,225 Co-Trained rows, 0 overlap**) and tested on `Dataset/gold_standard_testset.csv` (**2,000 unseen organic YouTube comments**):
 
 | Algorithm | Accuracy | Macro Precision | Macro Recall | Macro F1 | Cohen's Kappa | Avg Latency | RAM (+) | GPU VRAM |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 55.05% | 56.70% | 55.32% | 54.19% | 0.4005 | 0.25 ms | 0.6 MB | 0.0 MB |
-| **Complement Naive Bayes** | **68.30%** | **68.64%** | **68.57%** | **67.66%** | **0.5777** | 4.31 ms | 24.3 MB | 0.0 MB |
-| **SVM (LinearSVC)** | 62.00% | 64.01% | 61.92% | 61.80% | 0.4922 | 4.08 ms | 30.6 MB | 0.0 MB |
-| **IndoBERT (Fine-Tuned)** | 67.45% | 68.10% | 67.49% | 67.22% | 0.5656 | 19.39 ms | 630.4 MB | 616.9 MB |
+| **Custom Lexicon** | 61.75% | 62.48% | 61.89% | 61.80% | 0.4897 | 0.34 ms | 0.6 MB | 0.0 MB |
+| **Complement Naive Bayes** | **71.25%** | **71.34%** | **71.40%** | **71.05%** | **0.6167** | 6.44 ms | 24.3 MB | 0.0 MB |
+| **SVM (LinearSVC)** | 70.90% | 70.95% | 71.02% | 70.56% | 0.6119 | 7.01 ms | 30.6 MB | 0.0 MB |
+| **IndoBERT (Fine-Tuned)** | 68.90% | 69.09% | 68.94% | 68.69% | 0.5850 | 35.53 ms | 630.4 MB | 616.9 MB |
 
 ### Key Statistical & Ablation Findings
-- **McNemar's Test (`NB vs IndoBERT`)**: $\chi^2 = 0.5577, p = 0.4552$ (*no statistically significant accuracy difference* at $\alpha = 0.05$), while Complement Naive Bayes runs **4.5x faster** and consumes **26x less RAM**. All other 5 pairwise comparisons are statistically significant at $p < 0.0001$.
-- **Ablation Study (`EXP-ABL-001..004`)**: Removing the 11 linguistic/sarcasm signals drops Macro F1 by `-1.32%`; removing character n-grams drops `-1.39%`; removing Indonesian slang normalization (raw unigram baseline) drops **`-4.10%`** (`67.20%` down to `63.10%`).
+- **McNemar's Test**: **Complement Naive Bayes** (`71.25%`) and **SVM LinearSVC** (`70.90%`) achieve statistically equivalent top accuracy ($\chi^2 = 0.2057, p = 0.6503$) while significantly outperforming **IndoBERT** ($p = 0.0104$ and $p = 0.0127$) and **Custom Lexicon** ($p < 0.0001$) at roughly **5.5x faster inference** and **26x lower RAM** than IndoBERT.
+- **Ablation Study (`EXP-ABL-001..004`)**: Removing the 15 linguistic/sarcasm signals drops Macro F1 by `-1.01%`; removing character n-grams drops `-1.37%`; removing Indonesian slang normalization (raw unigram baseline) drops **`-5.37%`** (`71.11%` down to `65.74%`).
 
 ---
 

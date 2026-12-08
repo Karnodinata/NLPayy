@@ -148,7 +148,7 @@ def mcnemar_pair(y_true: List[str], pred_a: List[str], pred_b: List[str], name_a
 
 
 def main():
-    print("[1/4] Memuat korpus latih (11.744) & Gold Standard Test Set (2.000)...")
+    print(f"[1/4] Memuat korpus latih & Gold Standard Test Set (2.000)...")
     init_db_and_seed()
 
     train_df = pd.read_csv(CORPUS_DATASET_PATH)
@@ -160,12 +160,12 @@ def main():
     X_test_raw = gold_df["komentar_raw"].astype(str).tolist()
     y_test = gold_df["kategori_komentar"].astype(str).str.lower().str.strip().tolist()
 
-    # Precompute cleaned texts & signal features once for fast grid & ablation
+    # Precompute cleaned texts & 15-signal features once for fast grid & ablation
     X_train_clean = [nbc.clean_text(t) for t in X_train_raw]
     X_test_clean = [nbc.clean_text(t) for t in X_test_raw]
 
-    word_vec = TfidfVectorizer(ngram_range=(1, 3), max_features=22000, sublinear_tf=True, min_df=2)
-    char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), max_features=18000, sublinear_tf=True, min_df=3)
+    word_vec = TfidfVectorizer(token_pattern=r"(?u)\b\w+\b|[?!]", ngram_range=(1, 3), max_features=35000, sublinear_tf=True, min_df=2)
+    char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), max_features=30000, sublinear_tf=True, min_df=3)
 
     Xw_tr = word_vec.fit_transform(X_train_clean)
     Xw_te = word_vec.transform(X_test_clean)
@@ -173,7 +173,7 @@ def main():
     Xc_tr = char_vec.fit_transform(X_train_clean)
     Xc_te = char_vec.transform(X_test_clean)
 
-    sig_scaler = MinMaxScaler(feature_range=(0, 1))
+    sig_scaler = MinMaxScaler(feature_range=(0, 1.5))
     Xs_tr = csr_matrix(sig_scaler.fit_transform(nbc.extract_signal_features(X_train_raw)))
     Xs_te = csr_matrix(sig_scaler.transform(nbc.extract_signal_features(X_test_raw)))
 
@@ -204,7 +204,7 @@ def main():
             lat_ms = ((time.perf_counter() - t1) * 1000.0) / len(X_test_raw)
             m = compute_metrics(y_test, preds)
             run_code = f"EXP-TUNE-NB-{idx:03d}"
-            hp = {"estimator": "ComplementNB", "alpha": alpha_val, "word_ngram": [1, 3], "char_wb_ngram": [3, 5], "signals": 11}
+            hp = {"estimator": "ComplementNB", "alpha": alpha_val, "word_ngram": [1, 3], "char_wb_ngram": [3, 5], "signals": 15}
             upsert_experiment_run(db, run_code, {
                 "model_key": "naive_bayes",
                 "model_name": f"Complement NB (alpha={alpha_val})",
@@ -242,7 +242,7 @@ def main():
             lat_ms = ((time.perf_counter() - t1) * 1000.0) / len(X_test_raw)
             m = compute_metrics(y_test, preds)
             run_code = f"EXP-TUNE-SVM-{idx:03d}"
-            hp = {"estimator": "LinearSVC+Calibrated", "C": c_val, "class_weight": "balanced", "cv": 3, "signals": 11}
+            hp = {"estimator": "LinearSVC+Calibrated", "C": c_val, "class_weight": "balanced", "cv": 3, "signals": 15}
             upsert_experiment_run(db, run_code, {
                 "model_key": "svm",
                 "model_name": f"LinearSVC Calibrated (C={c_val})",
@@ -282,15 +282,15 @@ def main():
         ablation_configs = [
             (
                 "EXP-ABL-001",
-                "Full Pipeline (Slang + Word 1-3 + Char 3-5 + 11 Signals + Sarcasm)",
+                "Full Pipeline (Slang + Word 1-3 + Char 3-5 + 15 Signals + Sarcasm)",
                 X_full_tr,
                 X_full_te,
                 True,
-                {"slang_norm": True, "word_ngram": [1, 3], "char_wb_ngram": [3, 5], "linguistic_signals": 11, "sarcasm_rule": True},
+                {"slang_norm": True, "word_ngram": [1, 3], "char_wb_ngram": [3, 5], "linguistic_signals": 15, "sarcasm_rule": True},
             ),
             (
                 "EXP-ABL-002",
-                "Ablation: Tanpa 11 Sinyal Linguistik & Aturan Sarkasme",
+                "Ablation: Tanpa 15 Sinyal Linguistik & Aturan Sarkasme",
                 hstack([Xw_tr, Xc_tr]),
                 hstack([Xw_te, Xc_te]),
                 False,
@@ -392,7 +392,7 @@ def main():
 
         output_doc = {
             "evaluated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "protocol": "Zero-Leakage Evaluation (Train N=11,744 vs Unseen Gold Holdout N=2,000)",
+            "protocol": f"Zero-Leakage Evaluation (Train N={len(X_train_raw):,} vs Unseen Gold Holdout N={len(X_test_raw):,})",
             "dataset_test_size": len(X_test_raw),
             "mcnemar_pairwise_tests": mcnemar_results,
             "ablation_study": ablation_summary,

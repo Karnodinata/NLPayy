@@ -1,7 +1,7 @@
 {
   "dataset_name": "gold_standard_testset.csv",
   "dataset_test_size": 2000,
-  "evaluated_at": "2026-12-04 18:48:22",
+  "evaluated_at": "2026-12-08 18:41:23",
   "evaluation_environment": "NVIDIA GeForce RTX 2050 / Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
   "labels": [
     "complaint",
@@ -13,252 +13,252 @@
     "lexicon": {
       "model": "lexicon",
       "name": "Custom Rule-Based Lexicon",
-      "paradigm": "Heuristik Berbasis Aturan & Valensi",
-      "accuracy": 55.05,
-      "precision_macro": 56.7,
-      "recall_macro": 55.32,
-      "macro_f1": 54.19,
-      "weighted_f1": 53.98,
-      "kappa": 0.4005,
-      "avg_confidence": 62.78,
-      "avg_latency_ms": 0.25,
-      "latency_ms": 0.25,
+      "paradigm": "Heuristik Berbasis Aturan & Valensi Multi-Domain",
+      "accuracy": 61.75,
+      "precision_macro": 62.48,
+      "recall_macro": 61.89,
+      "macro_f1": 61.8,
+      "weighted_f1": 61.64,
+      "kappa": 0.4897,
+      "avg_confidence": 70.67,
+      "avg_latency_ms": 0.34,
+      "latency_ms": 0.34,
       "ram_mb": 0.59,
       "peak_ram_mb": 156.77,
       "vram_peak_mb": 0.0,
       "device": "CPU",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 43.27,
-        "praise": 45.41,
-        "question": 75.2,
-        "suggestion": 52.9
+        "complaint": 50.77,
+        "praise": 58.0,
+        "question": 75.07,
+        "suggestion": 63.35
       },
       "per_class_precision": {
-        "complaint": 38.54,
-        "praise": 62.91,
-        "question": 64.86,
-        "suggestion": 60.5
+        "complaint": 47.62,
+        "praise": 66.67,
+        "question": 70.62,
+        "suggestion": 65.03
       },
       "per_class_recall": {
-        "complaint": 49.32,
-        "praise": 35.52,
-        "question": 89.44,
-        "suggestion": 46.99
+        "complaint": 54.37,
+        "praise": 51.33,
+        "question": 80.12,
+        "suggestion": 61.75
       },
       "confusion_matrix": [
         [
-          254,
-          42,
+          280,
+          51,
+          104,
+          80
+        ],
+        [
           144,
-          75
+          250,
+          36,
+          57
         ],
         [
-          204,
-          173,
           50,
-          60
+          12,
+          387,
+          34
         ],
         [
-          20,
-          8,
-          432,
-          23
-        ],
-        [
-          181,
-          52,
-          40,
-          242
+          114,
+          62,
+          21,
+          318
         ]
       ]
     },
     "naive_bayes": {
       "model": "naive_bayes",
       "name": "Complement Naive Bayes",
-      "paradigm": "Bayesian Probabilistik + Word/Char TF-IDF & Sinyal",
-      "accuracy": 68.3,
-      "precision_macro": 68.64,
-      "recall_macro": 68.57,
-      "macro_f1": 67.66,
-      "weighted_f1": 67.5,
-      "kappa": 0.5777,
-      "avg_confidence": 86.34,
-      "avg_latency_ms": 4.31,
-      "latency_ms": 4.31,
+      "paradigm": "Bayesian Probabilistik + Word/Char TF-IDF & 15 Sinyal",
+      "accuracy": 71.25,
+      "precision_macro": 71.34,
+      "recall_macro": 71.4,
+      "macro_f1": 71.05,
+      "weighted_f1": 70.93,
+      "kappa": 0.6167,
+      "avg_confidence": 91.59,
+      "avg_latency_ms": 6.44,
+      "latency_ms": 6.44,
       "ram_mb": 24.27,
       "peak_ram_mb": 180.59,
       "vram_peak_mb": 0.0,
       "device": "CPU",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 55.54,
-        "praise": 69.51,
-        "question": 76.43,
-        "suggestion": 69.17
+        "complaint": 60.82,
+        "praise": 72.57,
+        "question": 77.1,
+        "suggestion": 73.7
       },
       "per_class_precision": {
-        "complaint": 67.5,
-        "praise": 74.3,
-        "question": 67.19,
-        "suggestion": 65.57
+        "complaint": 65.84,
+        "praise": 77.57,
+        "question": 71.5,
+        "suggestion": 70.44
       },
       "per_class_recall": {
-        "complaint": 47.18,
-        "praise": 65.3,
-        "question": 88.61,
-        "suggestion": 73.2
+        "complaint": 56.5,
+        "praise": 68.17,
+        "question": 83.64,
+        "suggestion": 77.28
       },
       "confusion_matrix": [
         [
-          243,
-          37,
-          129,
-          106
+          291,
+          39,
+          109,
+          76
         ],
         [
-          58,
-          318,
-          45,
-          66
+          72,
+          332,
+          31,
+          52
         ],
         [
+          24,
           16,
-          13,
-          428,
-          26
+          404,
+          39
         ],
         [
-          43,
-          60,
-          35,
-          377
+          55,
+          41,
+          21,
+          398
         ]
       ]
     },
     "svm": {
       "model": "svm",
       "name": "Support Vector Machine (LinearSVC)",
-      "paradigm": "Margin-Based Hyperplane (Balanced + Calibrated)",
-      "accuracy": 62.0,
-      "precision_macro": 64.01,
-      "recall_macro": 61.92,
-      "macro_f1": 61.8,
-      "weighted_f1": 61.71,
-      "kappa": 0.4922,
-      "avg_confidence": 81.59,
-      "avg_latency_ms": 4.08,
-      "latency_ms": 4.08,
+      "paradigm": "Margin-Based Hyperplane (L2-Balanced + Calibrated)",
+      "accuracy": 70.9,
+      "precision_macro": 70.95,
+      "recall_macro": 71.02,
+      "macro_f1": 70.56,
+      "weighted_f1": 70.44,
+      "kappa": 0.6119,
+      "avg_confidence": 90.71,
+      "avg_latency_ms": 7.01,
+      "latency_ms": 7.01,
       "ram_mb": 30.65,
       "peak_ram_mb": 187.23,
       "vram_peak_mb": 0.0,
       "device": "CPU",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 51.55,
-        "praise": 57.36,
-        "question": 71.47,
-        "suggestion": 66.84
+        "complaint": 59.31,
+        "praise": 70.81,
+        "question": 77.84,
+        "suggestion": 74.29
       },
       "per_class_precision": {
-        "complaint": 49.82,
-        "praise": 75.08,
-        "question": 72.15,
-        "suggestion": 58.99
+        "complaint": 66.11,
+        "praise": 75.41,
+        "question": 73.93,
+        "suggestion": 68.35
       },
       "per_class_recall": {
-        "complaint": 53.4,
-        "praise": 46.41,
-        "question": 70.81,
-        "suggestion": 77.09
+        "complaint": 53.79,
+        "praise": 66.74,
+        "question": 82.19,
+        "suggestion": 81.36
       },
       "confusion_matrix": [
         [
-          275,
-          25,
-          96,
-          119
+          277,
+          42,
+          101,
+          95
         ],
         [
-          154,
-          226,
-          24,
-          83
+          78,
+          325,
+          27,
+          57
         ],
         [
-          55,
+          27,
+          17,
+          397,
+          42
+        ],
+        [
+          37,
+          47,
           12,
-          342,
-          74
-        ],
-        [
-          68,
-          38,
-          12,
-          397
+          419
         ]
       ]
     },
     "indobert": {
       "model": "indobert",
       "name": "IndoBERT Transformer (Fine-Tuned)",
-      "paradigm": "Deep Contextual Self-Attention (SOTA)",
-      "accuracy": 67.45,
-      "precision_macro": 68.1,
-      "recall_macro": 67.49,
-      "macro_f1": 67.22,
-      "weighted_f1": 67.11,
-      "kappa": 0.5656,
-      "avg_confidence": 91.59,
-      "avg_latency_ms": 19.39,
-      "latency_ms": 19.39,
+      "paradigm": "Deep Contextual Self-Attention (Co-Trained SOTA)",
+      "accuracy": 68.9,
+      "precision_macro": 69.09,
+      "recall_macro": 68.94,
+      "macro_f1": 68.69,
+      "weighted_f1": 68.6,
+      "kappa": 0.585,
+      "avg_confidence": 92.62,
+      "avg_latency_ms": 35.53,
+      "latency_ms": 35.53,
       "ram_mb": 630.44,
       "peak_ram_mb": 1111.36,
       "vram_peak_mb": 616.93,
       "device": "NVIDIA GeForce RTX 2050",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 57.74,
-        "praise": 66.36,
-        "question": 74.87,
-        "suggestion": 69.9
+        "complaint": 59.02,
+        "praise": 68.98,
+        "question": 73.92,
+        "suggestion": 72.84
       },
       "per_class_precision": {
-        "complaint": 62.59,
-        "praise": 74.62,
-        "question": 73.03,
-        "suggestion": 62.18
+        "complaint": 63.74,
+        "praise": 73.1,
+        "question": 73.32,
+        "suggestion": 66.19
       },
       "per_class_recall": {
-        "complaint": 53.59,
-        "praise": 59.75,
-        "question": 76.81,
-        "suggestion": 79.81
+        "complaint": 54.95,
+        "praise": 65.3,
+        "question": 74.53,
+        "suggestion": 80.97
       },
       "confusion_matrix": [
         [
-          276,
-          33,
-          89,
-          117
+          283,
+          42,
+          90,
+          100
         ],
         [
-          96,
-          291,
-          28,
-          72
+          88,
+          318,
+          27,
+          54
         ],
         [
-          37,
-          14,
-          371,
-          61
+          41,
+          23,
+          360,
+          59
         ],
         [
           32,
           52,
-          20,
-          411
+          14,
+          417
         ]
       ]
     }

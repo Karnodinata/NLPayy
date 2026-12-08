@@ -58,8 +58,9 @@ RHETORICAL_ATTACK_TRIGGERS = [
     r"\b(gak punya|tidak punya)\s*(otak|akal|malu|hati|pemda|gubernur|presiden|tanggung jawab)\b",
     r"\b(buzzer|cebong|kadrun|bot|penjilat)\s*(ya|kah|kan|lu|kamu|lo)\b",
     r"\b(bisa mikir|waras|sehat)\s*(gak|tidak|kah)?\b",
-    r"\b(kok\s+(bego|tolol|goblok|aneh|kocak|lucu|bangsat|bisa))\b",
-    r"\b(tolol|bego|goblok|idiot|anjing|babi|kontol|bangsat|tai)\b",
+    r"\b(kok\s+(bego|tolol|goblok|aneh|kocak|lucu|bangsat|bisa|malah|gini|gitu|begitu|begini))\b",
+    r"\b(sampai kapan|mau sampai kapan|apa gunanya|buat apa|gimana mau maju)\b",
+    r"\b(tolol|bego|goblok|idiot|anjing|babi|kontol|bangsat|tai|dungu)\b",
 ]
 
 
@@ -294,10 +295,10 @@ def score_comment_lexicon(raw_text):
         evidence.append("asking_advice_pattern (+3.0 quest)")
 
     if has_qmark or is_conversational_question:
-        if is_rhetorical_attack:
-            score_complaint += 3.0
-            evidence.append("rhetorical_attack_qmark (+3.0 comp)")
-            notes.append("Pertanyaan retoris/hinaan dialihkan ke Complaint")
+        if is_rhetorical_attack or (score_complaint >= 2.3 and not is_asking_advice):
+            score_complaint += 2.2
+            evidence.append("rhetorical_complaint_q (+2.2 comp)")
+            notes.append("Pertanyaan retoris/keluhan dialihkan ke Complaint")
         else:
             q_bonus = 2.5 if has_qmark else 2.0
             score_question += q_bonus
@@ -333,26 +334,26 @@ def score_comment_lexicon(raw_text):
 
     total_score = sum(scores.values())
     if total_score == 0:
-        # Periksa kecenderungan kata ekspresif & kritik implisit minor
-        if re.search(r"\b(yah|yahh|waduh|aduh|huhu|astaga|haduh|susah|sulit|ribet|aneh|kurang|mahal|lama|capek|sedih|takut|khawatir|percuma|bingung|parah|miris|kasihan)\b", clean):
-            scores["complaint"] = 1.0
-            predicted_cat = "complaint"
-            confidence = 0.50
-            probs = {"complaint": 0.50, "praise": 0.17, "question": 0.17, "suggestion": 0.16}
-        elif re.search(r"\b(tolong|coba|yuk|ayo|mari|semoga|harap|moga|next)\b", clean):
+        if re.search(r"\b(tolong|coba|cobain|undang|bahas|ajak|ajakin|review|yuk|ayo|mari|semoga|harap|moga|next|harus|jangan)\b", clean):
             scores["suggestion"] = 1.0
             predicted_cat = "suggestion"
-            confidence = 0.50
-            probs = {"complaint": 0.16, "praise": 0.17, "question": 0.17, "suggestion": 0.50}
-        elif re.search(r"\b(wah|waw|asik|seru|hore|yey|mantul|keren|mantap|bagus|sukses|sehat|terima\s+kasih|makasih)\b", clean):
+            confidence = 0.52
+            probs = {"complaint": 0.16, "praise": 0.16, "question": 0.16, "suggestion": 0.52}
+        elif re.search(r"\b(wah|waw|asik|seru|hore|yey|mantul|keren|mantap|bagus|sukses|sehat|terima\s+kasih|makasih|suka|lucu|ngakak|haha|wkwk|amin|aamiin|dukung|setuju|kangen|cinta)\b", clean):
             scores["praise"] = 1.0
             predicted_cat = "praise"
+            confidence = 0.52
+            probs = {"complaint": 0.16, "praise": 0.52, "question": 0.16, "suggestion": 0.16}
+        elif re.search(r"(\?|\b(ya|kah|apa|mana|siapa|kapan|berapa|gimana|kenapa)\b$)", clean):
+            scores["question"] = 1.0
+            predicted_cat = "question"
             confidence = 0.50
-            probs = {"complaint": 0.17, "praise": 0.50, "question": 0.17, "suggestion": 0.16}
+            probs = {"complaint": 0.17, "praise": 0.16, "question": 0.50, "suggestion": 0.17}
         else:
-            probs = {"complaint": 0.25, "praise": 0.25, "question": 0.25, "suggestion": 0.25}
+            scores["complaint"] = 1.0
+            probs = {"complaint": 0.46, "praise": 0.18, "question": 0.18, "suggestion": 0.18}
             predicted_cat = "complaint"
-            confidence = 0.25
+            confidence = 0.46
     else:
         # Temperature softmax untuk probabilitas yang tajam dan meyakinkan
         temp = 1.0
@@ -378,6 +379,7 @@ def score_comment_lexicon(raw_text):
         "confidence": confidence,
         "probabilities": probs,
         "scores": {k: round(v, 2) for k, v in scores.items()},
+        "is_sarcasm": bool(is_sarcastic),
         "evidence": evidence,
         "notes": notes
     }

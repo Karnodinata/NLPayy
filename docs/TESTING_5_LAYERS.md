@@ -12,7 +12,7 @@
 
 | Lapisan | Aspek Pengujian | Alat / Instrumen | Target Keberhasilan | Hasil Aktual Terukur | Status |
 | :---: | :--- | :--- | :--- | :--- | :---: |
-| **1** | Evaluasi & Signifikansi Model AI | Scikit-Learn, PyTorch, SciPy (`binomtest`), Experiment Registry | Confusion Matrix 4x4, Macro F1, Kappa, Ablation, McNemar *p* < 0,05 | 16 run terekam di PostgreSQL Supabase; Ablation +4,10% F1; McNemar terukur pada 6 pasangan | **LULUS** |
+| **1** | Evaluasi & Signifikansi Model AI | Scikit-Learn, PyTorch, SciPy (`binomtest`), Experiment Registry | Confusion Matrix 4x4, Macro F1, Kappa, Ablation, McNemar *p* < 0,05 | **NB 71,25% (`Kappa 0,6167`) & SVM 70,90% (`Kappa 0,6119`)**; Ablation **+5,37%** F1; McNemar 6 pasangan terekam di Supabase | **LULUS** |
 | **2** | Unit & Integrasi REST API | `pytest 9.2.0` + `pytest-cov 7.1.0` + GitHub Actions CI | 100% test *pass*, *statement coverage* >= 80% | **16/16 test PASS (100%)**, total backend coverage **82%** (1.541 statements) | **LULUS** |
 | **3** | Uji Beban & Konkurensi | `Locust 2.48.0` (20 *concurrent users*, 15 detik) | p95 inferensi klasik < 500 ms, *error rate* < 1% | **1.209 requests**, **85,84 req/s**, p95 klasik+XAI **25,0 ms** (agregat **170,0 ms**), **0,0% error** | **LULUS** |
 | **4** | Fungsional Black-Box | Matriks Uji **ISO/IEC/IEEE 29119-3** (20 kasus uji) | 100% skenario normal, *boundary*, negatif, & RBAC sesuai spesifikasi | **20/20 kasus uji VALID (100%)** termasuk validasi XSS, batas karakter, & RBAC 3 peran | **LULUS** |
@@ -23,38 +23,38 @@
 ## Lapis 1. Evaluasi Performa, Ablation Study, dan Uji Statistik Model AI
 
 ### 1.1 Protokol Zero-Leakage & Benchmark Gold Standard (N = 2.000 Unseen)
-Pelatihan dilakukan murni menggunakan `Dataset/dataset_general_corpus.csv` (**11.744 komentar**), sedangkan pengujian bersifat *read-only* terhadap `Dataset/gold_standard_testset.csv` (**2.000 komentar organik YouTube**, 0% tumpang tindih data).
+Pelatihan dilakukan murni menggunakan korpus Co-Training steril `Dataset/dataset_general_corpus.csv` (**29.225 komentar**), sedangkan pengujian bersifat *read-only* terhadap `Dataset/gold_standard_testset.csv` (**2.000 komentar organik YouTube**, 0% tumpang tindih data).
 
 | Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa | Avg Latency | RAM (+) | VRAM GPU |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 55,05% | 56,70% | 55,32% | 54,19% | 0,4005 | 0,25 ms | 0,59 MB | 0,0 MB |
-| **Complement Naive Bayes** | **68,30%** | **68,64%** | **68,57%** | **67,66%** | **0,5777** | 4,31 ms | 24,27 MB | 0,0 MB |
-| **SVM (LinearSVC)** | 62,00% | 64,01% | 61,92% | 61,80% | 0,4922 | 4,08 ms | 30,65 MB | 0,0 MB |
-| **IndoBERT (Fine-Tuned)** | 67,45% | 68,10% | 67,49% | 67,22% | 0,5656 | 19,39 ms | 630,44 MB | 616,93 MB |
+| **Custom Lexicon** | 61,75% | 62,48% | 61,89% | 61,80% | 0,4897 | 0,34 ms | 0,59 MB | 0,0 MB |
+| **Complement Naive Bayes** | **71,25%** | **71,34%** | **71,40%** | **71,05%** | **0,6167** | 6,44 ms | 24,27 MB | 0,0 MB |
+| **SVM (LinearSVC)** | 70,90% | 70,95% | 71,02% | 70,56% | 0,6119 | 7,01 ms | 30,65 MB | 0,0 MB |
+| **IndoBERT (Fine-Tuned)** | 68,90% | 69,09% | 68,94% | 68,69% | 0,5850 | 35,53 ms | 630,44 MB | 616,93 MB |
 
 ### 1.2 Confusion Matrix 4x4 pada Unseen Gold Standard (Urutan: `complaint`, `praise`, `question`, `suggestion`)
-- **Custom Lexicon (`EXP-GOLD-001`):** `[[254, 42, 144, 75], [204, 173, 50, 60], [20, 8, 432, 23], [181, 52, 40, 242]]`
-- **Complement Naive Bayes (`EXP-GOLD-002`):** `[[243, 37, 129, 106], [58, 318, 45, 66], [16, 13, 428, 26], [43, 60, 35, 377]]`
-- **SVM LinearSVC (`EXP-GOLD-003`):** `[[275, 25, 96, 119], [154, 226, 24, 83], [55, 12, 342, 74], [68, 38, 12, 397]]`
-- **IndoBERT Fine-Tuned (`EXP-GOLD-004`):** `[[276, 33, 89, 117], [96, 291, 28, 72], [37, 14, 371, 61], [32, 52, 20, 411]]`
+- **Custom Lexicon (`EXP-GOLD-001`):** `[[280, 51, 104, 80], [144, 250, 36, 57], [50, 12, 387, 34], [114, 62, 21, 318]]`
+- **Complement Naive Bayes (`EXP-GOLD-002`):** `[[291, 39, 109, 76], [72, 332, 31, 52], [24, 16, 404, 39], [55, 41, 21, 398]]`
+- **SVM LinearSVC (`EXP-GOLD-003`):** `[[277, 42, 101, 95], [78, 325, 27, 57], [27, 17, 397, 42], [37, 47, 12, 419]]`
+- **IndoBERT Fine-Tuned (`EXP-GOLD-004`):** `[[283, 42, 90, 100], [88, 318, 27, 54], [41, 23, 360, 59], [32, 52, 14, 417]]`
 
 ### 1.3 Hasil Ablation Study (`EXP-ABL-001` s/d `EXP-ABL-004`)
 | Kode Run | Konfigurasi Fitur | Accuracy | Macro F1 | Cohen's Kappa | Delta Macro F1 |
 | :---: | :--- | :---: | :---: | :---: | :---: |
-| `EXP-ABL-001` | Full Pipeline (Slang + Word 1-3 + Char 3-5 + 11 Sinyal + Sarkasme) | 67,85% | **67,20%** | 0,5718 | `0,00%` (Acuan) |
-| `EXP-ABL-002` | Tanpa 11 Sinyal Linguistik & Aturan Sarkasme | 66,25% | 65,88% | 0,5504 | `-1,32%` |
-| `EXP-ABL-003` | Tanpa Character N-Gram (Hanya Word TF-IDF + Slang) | 65,95% | 65,81% | 0,5462 | `-1,39%` |
-| `EXP-ABL-004` | Baseline Unigram Mentah Tanpa Normalisasi Slang | 63,20% | 63,10% | 0,5096 | **`-4,10%`** |
+| `EXP-ABL-001` | Full Pipeline (Slang + Word 1-3 + Char 3-5 + 15 Sinyal + Sarkasme) | 71,30% | **71,11%** | 0,6174 | `0,00%` (Acuan) |
+| `EXP-ABL-002` | Tanpa 15 Sinyal Linguistik & Aturan Sarkasme | 70,20% | 70,10% | 0,6027 | `-1,01%` |
+| `EXP-ABL-003` | Tanpa Character N-Gram (Hanya Word TF-IDF + Slang) | 69,90% | 69,74% | 0,5988 | `-1,37%` |
+| `EXP-ABL-004` | Baseline Unigram Mentah Tanpa Normalisasi Slang | 65,70% | 65,74% | 0,5424 | **`-5,37%`** |
 
 ### 1.4 Uji Signifikansi Statistik Berpasangan McNemar's Test (N = 2.000, Alpha = 0,05)
 | Pasangan Model (A vs B) | Selisih Akurasi | Chi-Square (CC) | Exact *p-value* | Kesimpulan Statistik |
 | :--- | :---: | :---: | :---: | :--- |
-| **Complement NB vs IndoBERT** | +0,85% | 0,5577 | **0,455211** | **Setara / Tidak Berbeda Signifikan** (*p* >= 0,05) |
-| **Complement NB vs SVM (LinearSVC)** | +6,30% | 39,6574 | **< 0,0001** | **Berbeda Signifikan** (NB unggul atas SVM) |
-| **IndoBERT vs SVM (LinearSVC)** | +5,45% | 30,6142 | **< 0,0001** | **Berbeda Signifikan** (IndoBERT unggul atas SVM) |
-| **Complement NB vs Custom Lexicon** | +13,25% | 119,1111 | **< 0,0001** | **Berbeda Signifikan** (NB unggul atas Lexicon) |
-| **IndoBERT vs Custom Lexicon** | +12,40% | 104,3063 | **< 0,0001** | **Berbeda Signifikan** (IndoBERT unggul atas Lexicon) |
-| **SVM (LinearSVC) vs Custom Lexicon** | +6,95% | 36,3315 | **< 0,0001** | **Berbeda Signifikan** (SVM unggul atas Lexicon) |
+| **Complement NB vs IndoBERT** | +2,35% | 6,5511 | **0,010371** | **Berbeda Signifikan** (NB unggul atas IndoBERT) |
+| **Complement NB vs SVM (LinearSVC)** | +0,35% | 0,2057 | **0,650272** | **Setara / Tidak Berbeda Signifikan** (*p* >= 0,05) |
+| **IndoBERT vs SVM (LinearSVC)** | -2,00% | 6,1829 | **0,012740** | **Berbeda Signifikan** (SVM unggul atas IndoBERT) |
+| **Complement NB vs Custom Lexicon** | +9,50% | 67,6534 | **< 0,0001** | **Berbeda Signifikan** (NB unggul atas Lexicon) |
+| **IndoBERT vs Custom Lexicon** | +7,15% | 39,4599 | **< 0,0001** | **Berbeda Signifikan** (IndoBERT unggul atas Lexicon) |
+| **SVM (LinearSVC) vs Custom Lexicon** | +9,15% | 68,2969 | **< 0,0001** | **Berbeda Signifikan** (SVM unggul atas Lexicon) |
 
 ---
 

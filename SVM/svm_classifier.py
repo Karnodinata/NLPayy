@@ -25,7 +25,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import LinearSVC
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.preprocessing import MinMaxScaler
+from sklearn.preprocessing import MinMaxScaler, normalize
 from sklearn.metrics import classification_report, accuracy_score, f1_score
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -135,78 +135,103 @@ def detect_sarcasm(raw_text, cleaned_text):
 
 
 # ============================================================
-# HANDCRAFTED STRUCTURAL SIGNAL FEATURES
+# FEATURE ENGINEERING: 15 Multi-Domain Linguistic & Sarcasm Signals
 # ============================================================
-QUESTION_WORDS = {
-    "apakah", "kenapa", "mengapa", "bagaimana", "gimana",
-    "kapan", "dimana", "kemana", "siapa", "berapa", "mana", "kah",
-    "jadwal", "siaran", "tayang", "streaming", "tiket", "info"
-}
-
-SUGGESTION_WORDS = {
-    "saran", "usul", "sebaiknya", "seharusnya", "mending", "mendingan",
-    "lebih baik", "alangkah", "tolong", "mohon", "harap", "evaluasi",
-    "perbaiki", "benahi", "dibenahi", "jangan", "kawal", "fokus",
-    "prioritas", "tinjau", "rombak", "ganti", "tingkatkan", "kedepannya"
-}
-
-PRAISE_WORDS = {
-    "selamat", "terima kasih", "makasih", "mantap", "keren", "hebat", "terbaik",
-    "juara", "bangga", "bravo", "salut", "semangat", "maju", "paten",
-    "alhamdulillah", "masyaallah", "luar biasa", "respect", "menyala", "garuda"
-}
-
-COMPLAINT_WORDS = {
-    "parah", "asap", "kabut", "kebakaran", "karhutla", "menderita", "sengsara",
-    "kecewa", "mahal", "korupsi", "zalim", "bohong", "gagal", "hancur", "rusak",
-    "tolol", "goblok", "bego", "idiot", "anjing", "kontol", "bangsat", "buzzer",
-    "kocak", "bobrok", "kacau", "mbg", "fufufafa", "gibran", "rezim", "ngelawak",
-    "melambung", "meroket", "kelaparan", "nganggur"
-}
-
-CONTRAST_WORDS = {"tapi", "tetapi", "padahal", "sayangnya", "namun", "malah", "sedangkan"}
-DISASTER_WORDS = {"asap", "kabut", "karhutla", "kebakaran", "sesak"}
+GENUINE_Q_RE = re.compile(
+    r"(\b(apakah|kapankah|dimanakah|berapakah|siapakah|bagaimanakah|bisakah|bolehkah|adakah)\b|"
+    r"\b(beli|nonton|tayang|daftar|lokasi|alamat|tempat|toko|link)\s+(di\s*mana|dimana|mana)\b|"
+    r"\b(harga|harganya|biaya|tarif|gaji|spek|spesifikasi|ukuran|jam|tanggal|tahun|episode|part)\s*(berapa|apa)\b|"
+    r"\b(kapan)\s+(mulai|buka|dibuka|rilis|tayang|upload|lanjut|berlaku|cair|keluar|ready)\b|"
+    r"\b(ada\s+yang\s+tahu|ada\s+yang\s+tau|mau\s+tanya|mau\s+nanya|izin\s+tanya|nanya\s+dong|info\s+dong|spill\s+dong)\b|"
+    r"\b(bisa|boleh|aman|cocok|worth\s+it|support|tersedia)\s+(tidak|gak|ga|nggak|kah|ya)\b|"
+    r"\b(gimana|bagaimana)\s+(cara|caranya|nasib|pendapat|menurut)\b|"
+    r"\b(judul|lagu|musik|ost|film|game|hp|laptop|resep|bumbu)\s*(nya)?\s*(apa|siapa)\b)",
+    re.I,
+)
+RHETORICAL_COMP_RE = re.compile(
+    r"(\b(sampai\s+kapan|mau\s+sampai\s+kapan|apa\s+gunanya|buat\s+apa|untuk\s+apa)\b|"
+    r"\b(kok)\s+(malah|gini|gitu|begitu|begini|bisa\s+bisanya|lambat|mahal|rusak|jelek|aneh|parah|tidak|gak|ga|belum)\b|"
+    r"\b(gimana|bagaimana)\s+(mau\s+maju|tidak\s+rusak|gak\s+hancur|rakyat)\b|"
+    r"\b(kenapa|mengapa)\s+(malah|selalu|terus|harus\s+rakyat|pejabat|korupsi)\b|"
+    r"\b(waras|otak|malu|sadar)\s+(tidak|gak|ga|mana|dimana)\b)",
+    re.I,
+)
+EXPLICIT_SUGG_RE = re.compile(
+    r"(\b(sebaiknya|seharusnya|harusnya|semestinya|mestinya|hendaknya|alangkah\s+baiknya|lebih\s+baik|mending|mendingan)\b|"
+    r"\b(saran\s+saya|saran\s+buat|usul\s+saya|masukan\s+buat|rekomendasi\s+saya)\b|"
+    r"\b(tolong|mohon|harap|coba|cobain|ajak|ajakin|undang|bahas|review|bikinin|buatkan|lanjutin|lanjutkan)\b|"
+    r"\b(next\s+bahas|next\s+undang|next\s+cobain|next\s+video|next\s+konten|ditunggu\s+part)\b|"
+    r"\b(jangan\s+lupa|jangan\s+sampai|yuk\s+kita|mari\s+kita|ayo\s+kita|perlu\s+di|wajib\s+di)\b|"
+    r"\b(evaluasi|perbaiki|benahi|tingkatkan|audit|usut\s+tuntas|tindak\s+tegas|turunkan|naikkan)\b)",
+    re.I,
+)
+BROAD_PRAISE_RE = re.compile(
+    r"(\b(terima\s+kasih|terimakasih|makasih|mantap|mantul|keren|hebat|terbaik|juara|bangga|salut|respect|apresiasi)\b|"
+    r"\b(bagus|suka\s+banget|enak\s+banget|lezat|gurih|lucu\s+banget|ngakak|seru\s+banget|asik|gokil|menyala|paten|jos)\b|"
+    r"\b(alhamdulillah|masyaallah|barakallah|sehat\s+selalu|sukses\s+selalu|sukses\s+terus|semangat\s+terus|berkah\s+selalu)\b|"
+    r"\b(edukatif|bermanfaat|menginspirasi|inspiratif|daging\s+semua|masterpiece|favorit|idola|recommended|worth\s+it)\b|"
+    r"\b(setuju\s+banget|setuju\s+pak|dukung\s+penuh|akhirnya\s+upload|tidak\s+pernah\s+gagal|gak\s+pernah\s+gagal)\b)",
+    re.I,
+)
+BROAD_COMP_RE = re.compile(
+    r"(\b(korupsi|koruptor|suap|oligarki|dinasti|nepotisme|penjilat|buzzer|pencitraan|omong\s+kosong|omdo|janji\s+palsu|bohong)\b|"
+    r"\b(parah|bobrok|hancur|ancur|rusak|kacau|amburadul|ngawur|blunder|zonk|sampah|payah|buruk|jelek|cacat|lelet|lemot)\b|"
+    r"\b(kecewa|mengecewakan|menyesal|nyesel|kapok|muak|bosan|kesal|marah|sedih|miris|kasihan|sengsara|menderita|tersiksa)\b|"
+    r"\b(mahal|kemahalan|overpriced|naik\s+terus|melambung|meroket|mencekik|susah\s+kerja|nganggur|phk|kemiskinan|pajak\s+naik)\b|"
+    r"\b(tolol|goblok|bego|dungu|idiot|bangsat|brengsek|bajingan|anjing|lebay|norak|cringe|curang|cheater|overheat|ngelag|hambar)\b|"
+    r"\b(tidak\s+becus|gak\s+becus|tidak\s+adil|gak\s+adil|tidak\s+jelas|gak\s+jelas|tidak\s+masuk\s+akal|percuma|sia\s+sia)\b)",
+    re.I,
+)
 
 
 def extract_signal_features(text_series):
-    """Extract 11 handcrafted structural/signal features."""
+    """Mengekstrak 15 fitur sinyal linguistik, disambiguasi pertanyaan retoris, dan sarkasme."""
     features = []
-    for text in text_series:
-        if not isinstance(text, str) or not text.strip():
-            features.append([0.0] * 11)
+    for raw in text_series:
+        if not isinstance(raw, str) or not raw.strip():
+            features.append([0.0] * 15)
             continue
 
-        t_lower = text.lower()
-        words = set(re.findall(r"\b\w+\b", t_lower))
+        cl = clean_text(raw)
+        t_all = f"{raw} {cl}".lower()
+        words = cl.split()
+        has_q = 1.0 if "?" in raw else 0.0
+        has_ex = 1.0 if "!" in raw else 0.0
+        w_len = min(len(words), 50) / 50.0
+        alphas = [c for c in raw if c.isalpha()]
+        caps = sum(1 for c in alphas if c.isupper()) / max(len(alphas), 1)
 
-        has_qmark = 1.0 if "?" in text else 0.0
-        has_exclam = 1.0 if "!" in text else 0.0
-        word_count = min(len(words), 50) / 50.0
+        is_gen_q = 1.0 if GENUINE_Q_RE.search(t_all) else 0.0
+        is_rhet_c = 1.0 if RHETORICAL_COMP_RE.search(t_all) else 0.0
+        is_sugg = 1.0 if EXPLICIT_SUGG_RE.search(t_all) else 0.0
+        is_praise = 1.0 if BROAD_PRAISE_RE.search(t_all) else 0.0
+        is_comp = 1.0 if BROAD_COMP_RE.search(t_all) else 0.0
 
-        alpha_chars = [c for c in text if c.isalpha()]
-        caps_ratio = sum(1 for c in alpha_chars if c.isupper()) / max(len(alpha_chars), 1)
+        pure_q = 1.0 if (has_q > 0 and is_rhet_c == 0 and is_comp == 0) else 0.0
+        has_contrast = 1.0 if re.search(r"\b(tapi|tetapi|padahal|sayangnya|namun|malah|justru)\b", cl) else 0.0
+        has_neg = 1.0 if re.search(r"\b(tidak|bukan|belum|jangan|kurang|tanpa)\b", cl) else 0.0
 
-        q_count = len(words & QUESTION_WORDS) / max(len(QUESTION_WORDS), 1) * 3.0
-        s_count = len(words & SUGGESTION_WORDS) / max(len(SUGGESTION_WORDS), 1) * 3.0
-        p_count = len(words & PRAISE_WORDS) / max(len(PRAISE_WORDS), 1) * 3.0
-        c_count = len(words & COMPLAINT_WORDS) / max(len(COMPLAINT_WORDS), 1) * 3.0
-
-        has_contrast = 1.0 if any(w in words for w in CONTRAST_WORDS) else 0.0
-        has_disaster = 1.0 if any(w in words for w in DISASTER_WORDS) else 0.0
-
-        is_sarc, _ = detect_sarcasm(text, t_lower)
-        sarcasm_val = 1.0 if is_sarc else 0.0
+        is_sarc, _ = detect_sarcasm(raw, cl)
+        sarc = 1.0 if is_sarc else 0.0
         if is_sarc:
-            p_count = 0.0
-            c_count = max(c_count, 3.5)
+            is_praise = 0.0
+            is_comp = 1.5
+
+        neg_praise = 1.0 if re.search(
+            r"\b(tidak|gak|ga|kurang|belum)\s+(bagus|enak|ramah|nyaman|puas|setuju|jelas|adil|worth)\b",
+            t_all,
+        ) else 0.0
+        ask_adv = 1.0 if (
+            has_q > 0 and re.search(r"\b(minta\s+saran|saran\s+dong|worth\s+it|pilih\s+mana|mending\s+mana)\b", t_all)
+        ) else 0.0
 
         features.append([
-            has_qmark, has_exclam, word_count, caps_ratio,
-            q_count, s_count, p_count, c_count,
-            has_contrast, has_disaster, sarcasm_val
+            has_q, pure_q, has_ex, w_len, caps,
+            is_gen_q, is_rhet_c, is_sugg, is_praise, is_comp,
+            has_contrast, has_neg, sarc, neg_praise, ask_adv,
         ])
 
-    return np.array(features)
+    return np.array(features, dtype=np.float32)
 
 
 # ============================================================
@@ -222,19 +247,20 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
         raise FileNotFoundError(f"File dataset {dataset_path} tidak ditemukan!")
 
     df = pd.read_csv(dataset_path)
-    X_text = df["komentar_bersih"].fillna("")
-    X_raw = df["komentar_raw"].fillna("")
-    y = df["kategori_komentar"]
+    X_raw = df["komentar_raw"].fillna("").astype(str)
+    # Konsistensi prapemrosesan: jalankan clean_text() pada fase latih sama seperti fase prediksi
+    X_text = X_raw.apply(clean_text)
+    y = df["kategori_komentar"].astype(str).str.lower().str.strip()
     print(f"[✓] Berhasil memuat {len(df):,} data.")
 
     indices = np.arange(len(df))
-    idx_train, idx_test = train_test_split(indices, test_size=0.2, random_state=42, stratify=y)
+    idx_train, idx_test = train_test_split(indices, test_size=0.15, random_state=42, stratify=y)
 
     X_text_train, X_text_test = X_text.iloc[idx_train], X_text.iloc[idx_test]
     X_raw_train, X_raw_test = X_raw.iloc[idx_train], X_raw.iloc[idx_test]
     y_train, y_test = y.iloc[idx_train], y.iloc[idx_test]
 
-    print(f"    - Data Latih: {len(idx_train):,}  |  Data Uji: {len(idx_test):,}")
+    print(f"    - Data Latih: {len(idx_train):,}  |  Data Uji Internal: {len(idx_test):,}")
 
     # TF-IDF Features (Word N-gram 1-3 + Char-WB N-gram 3-5)
     print("[+] Mengekstrak fitur TF-IDF (Word 1-3 + Char-WB 3-5)...")
@@ -244,7 +270,7 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
         min_df=2,
         max_df=0.95,
         sublinear_tf=True,
-        max_features=30000
+        max_features=40000
     )
     char_vectorizer = TfidfVectorizer(
         analyzer="char_wb",
@@ -252,7 +278,7 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
         min_df=3,
         max_df=0.95,
         sublinear_tf=True,
-        max_features=25000
+        max_features=35000
     )
     X_tfidf_train = vectorizer.fit_transform(X_text_train)
     X_tfidf_test = vectorizer.transform(X_text_test)
@@ -260,28 +286,28 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
     X_char_test = char_vectorizer.transform(X_text_test)
     print(f"[✓] Vocabulary size: word={len(vectorizer.vocabulary_):,}, char={len(char_vectorizer.vocabulary_):,}")
 
-    # Signal Features (11 dimensions)
-    print("[+] Mengekstrak fitur sinyal struktural & sarkasme (11 fitur)...")
+    # Signal Features (15 dimensions) dengan penyeimbangan norma L2 antar blok fitur
+    print("[+] Mengekstrak fitur sinyal linguistik & sarkasme (15 fitur, L2-balanced)...")
     sig_train = extract_signal_features(X_raw_train)
     sig_test = extract_signal_features(X_raw_test)
 
-    # MinMax scaling [0, 1] agar selaras dengan TF-IDF L2-norm dan cepat konvergen
-    scaler = MinMaxScaler(feature_range=(0, 1))
-    sig_train_scaled = scaler.fit_transform(sig_train)
-    sig_test_scaled = scaler.transform(sig_test)
+    scaler = MinMaxScaler(feature_range=(0, 1.0))
+    sig_train_scaled = normalize(csr_matrix(scaler.fit_transform(sig_train)), norm="l2")
+    sig_test_scaled = normalize(csr_matrix(scaler.transform(sig_test)), norm="l2")
 
-    # Combine Word TF-IDF + Char TF-IDF + Signal features
-    X_combined_train = hstack([X_tfidf_train, X_char_train, csr_matrix(sig_train_scaled)])
-    X_combined_test = hstack([X_tfidf_test, X_char_test, csr_matrix(sig_test_scaled)])
+    # Bobot blok seimbang agar fitur sinyal padat tidak mendominasi norma L2 TF-IDF sparse
+    block_weights = (1.0, 0.65, 0.38)
+    X_combined_train = hstack([X_tfidf_train * block_weights[0], X_char_train * block_weights[1], sig_train_scaled * block_weights[2]])
+    X_combined_test = hstack([X_tfidf_test * block_weights[0], X_char_test * block_weights[1], sig_test_scaled * block_weights[2]])
     print(f"[✓] Total feature dimensi gabungan: {X_combined_train.shape[1]:,}")
 
     # Train LinearSVC candidates with class_weight='balanced'
     print("[+] Melatih variasi hyperparameter LinearSVC (Margin-Based Balanced)...")
     candidates = [
-        ("LinearSVC C=0.1", LinearSVC(C=0.1, class_weight="balanced", random_state=42, max_iter=3000)),
-        ("LinearSVC C=0.3", LinearSVC(C=0.3, class_weight="balanced", random_state=42, max_iter=3000)),
-        ("LinearSVC C=0.5", LinearSVC(C=0.5, class_weight="balanced", random_state=42, max_iter=3000)),
-        ("LinearSVC C=1.0", LinearSVC(C=1.0, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=0.15", LinearSVC(C=0.15, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=0.25", LinearSVC(C=0.25, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=0.35", LinearSVC(C=0.35, class_weight="balanced", random_state=42, max_iter=3000)),
+        ("LinearSVC C=0.50", LinearSVC(C=0.50, class_weight="balanced", random_state=42, max_iter=3000)),
     ]
 
     best_name, best_base_clf, best_acc, best_f1 = None, None, 0.0, 0.0
@@ -319,6 +345,7 @@ def train_model(dataset_path=DATASET_PATH, save_path=MODEL_PATH):
         "char_vectorizer": char_vectorizer,
         "classifier": calibrated_clf,
         "scaler": scaler,
+        "block_weights": block_weights,
         "classes": calibrated_clf.classes_.tolist(),
         "accuracy": final_acc,
         "macro_f1": macro_f1,
@@ -394,12 +421,17 @@ def predict_sentiment_svm(comment_text, model_path=MODEL_PATH):
 
     # 2. Extract features
     char_vectorizer = model.get("char_vectorizer")
+    bw = model.get("block_weights")
     X_tfidf = vectorizer.transform([clean])
     sig = extract_signal_features([comment_text])
     sig_scaled = scaler.transform(sig)
     if char_vectorizer is not None:
         X_char = char_vectorizer.transform([clean])
-        X_combined = hstack([X_tfidf, X_char, csr_matrix(sig_scaled)])
+        if bw is not None:
+            sig_l2 = normalize(csr_matrix(sig_scaled), norm="l2")
+            X_combined = hstack([X_tfidf * bw[0], X_char * bw[1], sig_l2 * bw[2]])
+        else:
+            X_combined = hstack([X_tfidf, X_char, csr_matrix(sig_scaled)])
     else:
         X_combined = hstack([X_tfidf, csr_matrix(sig_scaled)])
 
