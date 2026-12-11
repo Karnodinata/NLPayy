@@ -5,7 +5,7 @@ Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi & Sarkasme Komentar YouTu
 
 Komponen Model & Arsitektur:
 1. Custom Lexicon Classifier (Heuristik Berbasis Aturan)
-2. Complement Naive Bayes (Bayesian + TF-IDF Trigram + 11 Fitur Sinyal)
+2. Complement Naive Bayes (Bayesian + TF-IDF Trigram + 15 Fitur Sinyal)
 3. Support Vector Machine / LinearSVC (Margin-Based + Kalibrasi Sigmoid)
 4. IndoBERT Transformer (indobenchmark/indobert-base-p1 Fine-Tuned)
 5. PostgreSQL (Supabase) / SQLite ORM + JWT & 3-Role RBAC + Experiment Registry
@@ -13,12 +13,11 @@ Komponen Model & Arsitektur:
 
 import sys
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
-from backend.config import APP_NAME, GOLD_TESTSET_PATH, PORT, PROJECT_ROOT, VERSION
+from backend.config import APP_NAME, CORS_ORIGINS, DEBUG, GOLD_TESTSET_PATH, PORT, PROJECT_ROOT, VERSION
 from backend.database import get_db_status
 from backend.routers import auth, classify, experiments, feedback, lexicon, retrain, scrape
 from backend.services.db_seed_service import init_db_and_seed
@@ -26,14 +25,25 @@ from backend.services.db_seed_service import init_db_and_seed
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+_DB_INITIALIZED = False
+
+
+def _ensure_db_initialized() -> None:
+    """Inisialisasi tabel & seed sekali saja agar startup tidak berulang."""
+    global _DB_INITIALIZED
+    if not _DB_INITIALIZED:
+        init_db_and_seed()
+        _DB_INITIALIZED = True
+
+
 # Pastikan skema tabel & seed tersedia baik saat dijalankan via uvicorn maupun TestClient
-init_db_and_seed()
+_ensure_db_initialized()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Inisialisasi skema basis data relasional & seed data awal saat aplikasi menyala."""
-    init_db_and_seed()
+    _ensure_db_initialized()
     yield
 
 
@@ -48,11 +58,22 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=("*" not in CORS_ORIGINS),
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Tambahkan header keamanan standar HTTP di setiap respons API/UI."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    return response
 
 # Registrasi seluruh router API
 app.include_router(auth.router)
@@ -66,8 +87,8 @@ app.include_router(scrape.router)
 
 @app.get("/", include_in_schema=False)
 def root_redirect():
-    """Redirect root ke halaman Ingestion."""
-    return RedirectResponse(url="/ingestion.html")
+    """Redirect root ke halaman gerbang Login."""
+    return RedirectResponse(url="/login.html")
 
 
 @app.get("/login.html", include_in_schema=False)
@@ -93,25 +114,22 @@ def serve_admin():
 @app.get("/debug.html", include_in_schema=False)
 def serve_debug():
     """Debug panel — khusus pengembangan."""
+    if not DEBUG:
+        raise HTTPException(status_code=404, detail="Halaman debug tidak tersedia pada mode produksi.")
     return FileResponse(PROJECT_ROOT / "debug.html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
-
-
-dataset_dir = PROJECT_ROOT / "Dataset"
-if dataset_dir.exists():
-    app.mount("/Dataset", StaticFiles(directory=str(dataset_dir)), name="dataset")
 
 
 @app.get("/api/dataset/download", include_in_schema=False)
 def download_dataset():
     """Endpoint resmi pengunduhan dataset acuan Gold Standard (2.000 komentar YouTube terkurasi)."""
-    if GOLD_TESTSET_PATH.exists():
-        return FileResponse(
-            path=str(GOLD_TESTSET_PATH),
-            media_type="text/csv",
-            filename="gold_standard_testset_2000.csv",
-            headers={"Content-Disposition": 'attachment; filename="gold_standard_testset_2000.csv"'},
-        )
-    return RedirectResponse(url="/Dataset/gold_standard_testset.csv")
+    if not GOLD_TESTSET_PATH.exists():
+        raise HTTPException(status_code=404, detail="Dataset Gold Standard tidak ditemukan.")
+    return FileResponse(
+        path=str(GOLD_TESTSET_PATH),
+        media_type="text/csv",
+        filename="gold_standard_testset_2000.csv",
+        headers={"Content-Disposition": 'attachment; filename="gold_standard_testset_2000.csv"'},
+    )
 
 
 @app.get("/api/health")

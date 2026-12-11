@@ -1,5 +1,5 @@
 {
-  "_name_or_path": "c:\\Users\\Pongo\\OneDrive\\Dokumen\\SEMESTER 7\\TUGAS AKHIR\\NLPayy\\IndoBERT\\indobert_general_final",
+  "_name_or_path": "indobenchmark/indobert-base-p1",
   "_num_labels": 5,
   "architectures": [
     "BertForSequenceClassification"
@@ -7,7 +7,6 @@
   "attention_probs_dropout_prob": 0.1,
   "classifier_dropout": null,
   "directionality": "bidi",
-  "dtype": "float32",
   "hidden_act": "gelu",
   "hidden_dropout_prob": 0.1,
   "hidden_size": 768,
@@ -41,6 +40,6 @@
   "torch_dtype": "float32",
   "transformers_version": "4.47.1",
   "type_vocab_size": 2,
-  "use_cache": false,
+  "use_cache": true,
   "vocab_size": 50000
 }

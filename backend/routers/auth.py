@@ -2,7 +2,11 @@
 Router Autentikasi JWT & Manajemen Pengguna 3-Role RBAC (Admin, Analyst, Viewer).
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import threading
+import time
+from collections import deque
+from typing import Deque, Dict
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -19,6 +23,51 @@ from backend.models import User
 
 router = APIRouter(prefix="/api", tags=["Authentication & RBAC"])
 
+_LOGIN_RATE_LIMIT = 10
+_LOGIN_WINDOW_SEC = 60.0
+_LOGIN_FAILURES: Dict[str, Deque[float]] = {}
+_LOGIN_LOCK = threading.Lock()
+
+
+def _reset_login_rate_limiter() -> None:
+    """Reset counter kegagalan login (digunakan oleh skenario uji)."""
+    with _LOGIN_LOCK:
+        _LOGIN_FAILURES.clear()
+
+
+def _get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _prune_and_check_rate_limit(client_ip: str, now: float) -> None:
+    with _LOGIN_LOCK:
+        q = _LOGIN_FAILURES.setdefault(client_ip, deque())
+        cutoff = now - _LOGIN_WINDOW_SEC
+        while q and q[0] < cutoff:
+            q.popleft()
+        if len(q) >= _LOGIN_RATE_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Terlalu banyak percobaan login gagal. Coba lagi dalam 1 menit.",
+            )
+
+
+def _record_login_failure(client_ip: str, now: float) -> None:
+    with _LOGIN_LOCK:
+        q = _LOGIN_FAILURES.setdefault(client_ip, deque())
+        cutoff = now - _LOGIN_WINDOW_SEC
+        while q and q[0] < cutoff:
+            q.popleft()
+        q.append(now)
+
+
+def _clear_login_failures(client_ip: str) -> None:
+    with _LOGIN_LOCK:
+        _LOGIN_FAILURES.pop(client_ip, None)
+
 
 class LoginRequest(BaseModel):
     username: str = Field(..., min_length=2, max_length=64, description="Username akun pengguna")
@@ -33,11 +82,20 @@ class CreateUserRequest(BaseModel):
 
 
 @router.post("/auth/login")
-def login_for_access_token(payload: LoginRequest, db: Session = Depends(get_db)):
+def login_for_access_token(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
     """Memvalidasi kredensial bcrypt terhadap tabel users dan menerbitkan token Bearer JWT."""
+    client_ip = _get_client_ip(request)
+    now = time.monotonic()
+    _prune_and_check_rate_limit(client_ip, now)
+
     uname = payload.username.strip()
     user = db.query(User).filter(User.username == uname).first()
     if user is None or not verify_password(payload.password, user.password_hash):
+        _record_login_failure(client_ip, now)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Username atau kata sandi tidak valid.",
@@ -49,6 +107,7 @@ def login_for_access_token(payload: LoginRequest, db: Session = Depends(get_db))
             detail="Akun pengguna ini sedang dinonaktifkan oleh Administrator.",
         )
 
+    _clear_login_failures(client_ip)
     token = create_access_token(user)
     return {
         "status": "success",

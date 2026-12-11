@@ -12,8 +12,8 @@
 
 | Lapisan | Aspek Pengujian | Alat / Instrumen | Target Keberhasilan | Hasil Aktual Terukur | Status |
 | :---: | :--- | :--- | :--- | :--- | :---: |
-| **1** | Evaluasi & Signifikansi Model AI | Scikit-Learn, PyTorch, SciPy (`binomtest`), Experiment Registry | Confusion Matrix 4x4, Macro F1, Kappa, Ablation, McNemar *p* < 0,05 | **NB 71,25% (`Kappa 0,6167`) & SVM 70,90% (`Kappa 0,6119`)**; Ablation **+5,37%** F1; McNemar 6 pasangan terekam di Supabase | **LULUS** |
-| **2** | Unit & Integrasi REST API | `pytest 9.2.0` + `pytest-cov 7.1.0` + GitHub Actions CI | 100% test *pass*, *statement coverage* >= 80% | **16/16 test PASS (100%)**, total backend coverage **82%** (1.541 statements) | **LULUS** |
+| **1** | Evaluasi & Signifikansi Model AI | Scikit-Learn, PyTorch, SciPy (`binomtest`), Experiment Registry | Confusion Matrix 4x4, Macro F1, Kappa, Ablation, McNemar *p* < 0,05 | **NB 71,35% (`Kappa 0,6180`), IndoBERT 71,15% (`Kappa 0,6151`), & SVM 70,75% (`Kappa 0,6098`)**; Ablation **+5,68%** F1; McNemar 6 pasangan terekam di Supabase | **LULUS** |
+| **2** | Unit & Integrasi REST API | `pytest 9.2.0` + `pytest-cov 7.1.0` + GitHub Actions CI | 100% test *pass*, *statement coverage* >= 80% | **17/17 test PASS (100%)**, total backend coverage **81,30%** (1.626 statements, gerbang `--cov-fail-under=80`) | **LULUS** |
 | **3** | Uji Beban & Konkurensi | `Locust 2.48.0` (20 *concurrent users*, 15 detik) | p95 inferensi klasik < 500 ms, *error rate* < 1% | **1.209 requests**, **85,84 req/s**, p95 klasik+XAI **25,0 ms** (agregat **170,0 ms**), **0,0% error** | **LULUS** |
 | **4** | Fungsional Black-Box | Matriks Uji **ISO/IEC/IEEE 29119-3** (20 kasus uji) | 100% skenario normal, *boundary*, negatif, & RBAC sesuai spesifikasi | **20/20 kasus uji VALID (100%)** termasuk validasi XSS, batas karakter, & RBAC 3 peran | **LULUS** |
 | **5** | Penerimaan Mitra (UAT & SUS) | Lembar UAT 10 skenario & Kuesioner **SUS** 10 butir | 100% UAT diterima & skor SUS >= 75,0 | Instrumen siap dieksekusi bersama mitra (`docs/UAT_SUS_INSTRUMENT.md`) | **SIAP UJI MITRA** |
@@ -27,43 +27,43 @@ Pelatihan dilakukan murni menggunakan korpus Co-Training steril `Dataset/dataset
 
 | Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa | Avg Latency | RAM (+) | VRAM GPU |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 61,75% | 62,48% | 61,89% | 61,80% | 0,4897 | 0,34 ms | 0,59 MB | 0,0 MB |
-| **Complement Naive Bayes** | **71,25%** | **71,34%** | **71,40%** | **71,05%** | **0,6167** | 6,44 ms | 24,27 MB | 0,0 MB |
-| **SVM (LinearSVC)** | 70,90% | 70,95% | 71,02% | 70,56% | 0,6119 | 7,01 ms | 30,65 MB | 0,0 MB |
-| **IndoBERT (Fine-Tuned)** | 68,90% | 69,09% | 68,94% | 68,69% | 0,5850 | 35,53 ms | 630,44 MB | 616,93 MB |
+| **Custom Lexicon** | 61,75% | 62,48% | 61,89% | 61,80% | 0,4897 | 0,28 ms | 0,59 MB | 0,0 MB |
+| **Complement Naive Bayes** | **71,35%** | 71,45% | **71,49%** | **71,23%** | **0,6180** | 5,10 ms | 24,27 MB | 0,0 MB |
+| **SVM (LinearSVC)** | 70,75% | 70,81% | 70,84% | 70,57% | 0,6098 | 3,86 ms | 30,65 MB | 0,0 MB |
+| **IndoBERT (Fine-Tuned)** | 71,15% | **71,71%** | 71,22% | 70,83% | 0,6151 | 19,98 ms | 630,44 MB | 616,93 MB |
 
 ### 1.2 Confusion Matrix 4x4 pada Unseen Gold Standard (Urutan: `complaint`, `praise`, `question`, `suggestion`)
 - **Custom Lexicon (`EXP-GOLD-001`):** `[[280, 51, 104, 80], [144, 250, 36, 57], [50, 12, 387, 34], [114, 62, 21, 318]]`
-- **Complement Naive Bayes (`EXP-GOLD-002`):** `[[291, 39, 109, 76], [72, 332, 31, 52], [24, 16, 404, 39], [55, 41, 21, 398]]`
-- **SVM LinearSVC (`EXP-GOLD-003`):** `[[277, 42, 101, 95], [78, 325, 27, 57], [27, 17, 397, 42], [37, 47, 12, 419]]`
-- **IndoBERT Fine-Tuned (`EXP-GOLD-004`):** `[[283, 42, 90, 100], [88, 318, 27, 54], [41, 23, 360, 59], [32, 52, 14, 417]]`
+- **Complement Naive Bayes (`EXP-GOLD-002`):** `[[300, 39, 101, 75], [72, 333, 30, 52], [27, 16, 400, 40], [61, 41, 19, 394]]`
+- **SVM LinearSVC (`EXP-GOLD-003`):** `[[290, 43, 93, 89], [78, 326, 26, 57], [38, 17, 386, 42], [44, 47, 11, 413]]`
+- **IndoBERT Fine-Tuned (`EXP-GOLD-004`):** `[[286, 32, 96, 101], [87, 309, 31, 60], [23, 8, 398, 54], [32, 41, 12, 430]]`
 
 ### 1.3 Hasil Ablation Study (`EXP-ABL-001` s/d `EXP-ABL-004`)
 | Kode Run | Konfigurasi Fitur | Accuracy | Macro F1 | Cohen's Kappa | Delta Macro F1 |
 | :---: | :--- | :---: | :---: | :---: | :---: |
-| `EXP-ABL-001` | Full Pipeline (Slang + Word 1-3 + Char 3-5 + 15 Sinyal + Sarkasme) | 71,30% | **71,11%** | 0,6174 | `0,00%` (Acuan) |
-| `EXP-ABL-002` | Tanpa 15 Sinyal Linguistik & Aturan Sarkasme | 70,20% | 70,10% | 0,6027 | `-1,01%` |
-| `EXP-ABL-003` | Tanpa Character N-Gram (Hanya Word TF-IDF + Slang) | 69,90% | 69,74% | 0,5988 | `-1,37%` |
-| `EXP-ABL-004` | Baseline Unigram Mentah Tanpa Normalisasi Slang | 65,70% | 65,74% | 0,5424 | **`-5,37%`** |
+| `EXP-ABL-001` | Full Pipeline (Slang + Word 1-3 + Char 3-5 + 15 Sinyal + Sarkasme) | 71,55% | **71,42%** | 0,6206 | `0,00%` (Acuan) |
+| `EXP-ABL-002` | Tanpa 15 Sinyal Linguistik & Aturan Sarkasme | 70,20% | 70,10% | 0,6027 | `-1,32%` |
+| `EXP-ABL-003` | Tanpa Character N-Gram (Hanya Word TF-IDF + Slang) | 69,90% | 69,74% | 0,5988 | `-1,68%` |
+| `EXP-ABL-004` | Baseline Unigram Mentah Tanpa Normalisasi Slang | 65,70% | 65,74% | 0,5424 | **`-5,68%`** |
 
 ### 1.4 Uji Signifikansi Statistik Berpasangan McNemar's Test (N = 2.000, Alpha = 0,05)
 | Pasangan Model (A vs B) | Selisih Akurasi | Chi-Square (CC) | Exact *p-value* | Kesimpulan Statistik |
 | :--- | :---: | :---: | :---: | :--- |
-| **Complement NB vs IndoBERT** | +2,35% | 6,5511 | **0,010371** | **Berbeda Signifikan** (NB unggul atas IndoBERT) |
-| **Complement NB vs SVM (LinearSVC)** | +0,35% | 0,2057 | **0,650272** | **Setara / Tidak Berbeda Signifikan** (*p* >= 0,05) |
-| **IndoBERT vs SVM (LinearSVC)** | -2,00% | 6,1829 | **0,012740** | **Berbeda Signifikan** (SVM unggul atas IndoBERT) |
-| **Complement NB vs Custom Lexicon** | +9,50% | 67,6534 | **< 0,0001** | **Berbeda Signifikan** (NB unggul atas Lexicon) |
-| **IndoBERT vs Custom Lexicon** | +7,15% | 39,4599 | **< 0,0001** | **Berbeda Signifikan** (IndoBERT unggul atas Lexicon) |
-| **SVM (LinearSVC) vs Custom Lexicon** | +9,15% | 68,2969 | **< 0,0001** | **Berbeda Signifikan** (SVM unggul atas Lexicon) |
+| **Complement NB vs IndoBERT** | +0,20% | 0,0328 | **0,856224** | **Setara / Tidak Berbeda Signifikan** (*p* >= 0,05; NB 3,9x lebih cepat & 26x lebih hemat RAM) |
+| **Complement NB vs SVM (LinearSVC)** | +0,60% | 0,6875 | **0,407087** | **Setara / Tidak Berbeda Signifikan** (*p* >= 0,05) |
+| **IndoBERT vs SVM (LinearSVC)** | +0,40% | 0,2500 | **0,617188** | **Setara / Tidak Berbeda Signifikan** (*p* >= 0,05) |
+| **Complement NB vs Custom Lexicon** | +9,60% | 69,0928 | **< 0,0001** | **Berbeda Signifikan** (NB unggul atas Lexicon) |
+| **IndoBERT vs Custom Lexicon** | +9,40% | 69,6594 | **< 0,0001** | **Berbeda Signifikan** (IndoBERT unggul atas Lexicon) |
+| **SVM (LinearSVC) vs Custom Lexicon** | +9,00% | 68,4637 | **< 0,0001** | **Berbeda Signifikan** (SVM unggul atas Lexicon) |
 
 ---
 
 ## Lapis 2. Automated Unit & Integration Testing (`pytest` + `pytest-cov`)
 
-Dieksekusi melalui `py -3.11 -m pytest tests/test_api.py -v --cov=backend --cov-report=term-missing`:
-- **Total Kasus Uji Otomatis:** `16 passed, 0 failed` (100% lulus).
-- **Total Cakupan Kode Backend (*Statement Coverage*):** **`82%`** (`1.256 / 1.541` baris tereksekusi, melampaui ambang batas `>= 80%`).
-- **Rincian Modul Utama:** `routers/lexicon.py` (`100%`), `routers/scrape.py` (`100%`), `config.py` (`97%`), `models.py` (`97%`), `routers/feedback.py` (`96%`), `services/feedback_service.py` (`96%`), `routers/experiments.py` (`93%`), `routers/classify.py` (`89%`), `routers/auth.py` (`88%`), `services/db_seed_service.py` (`88%`), `services/xai_service.py` (`86%`), `services/lexicon_service.py` (`83%`), `main.py` (`82%`), `auth.py` (`81%`), `database.py` (`81%`).
+Dieksekusi melalui `py -3.11 -m pytest tests/test_api.py -v --cov=backend --cov-report=term-missing --cov-fail-under=80`:
+- **Total Kasus Uji Otomatis:** `17 passed, 0 failed` (100% lulus, termasuk uji hardening & brute-force rate limiter).
+- **Total Cakupan Kode Backend (*Statement Coverage*):** **`81,30%`** (`1.626` statements, `304` missed, melampaui ambang batas `>= 80%`).
+- **Rincian Modul Utama:** `routers/lexicon.py` (`100%`), `routers/scrape.py` (`100%`), `models.py` (`97%`), `routers/feedback.py` (`96%`), `services/feedback_service.py` (`96%`), `routers/experiments.py` (`93%`), `config.py` (`90%`), `routers/auth.py` (`90%`), `routers/classify.py` (`89%`), `services/db_seed_service.py` (`88%`), `services/xai_service.py` (`85%`), `main.py` (`83%`), `services/lexicon_service.py` (`83%`), `auth.py` (`81%`), `database.py` (`81%`).
 
 ---
 

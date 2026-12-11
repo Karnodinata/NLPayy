@@ -5,7 +5,7 @@
 - **Standar Format**: IEEE Std 830-1998
 - **Program Studi & Skema**: D4 Teknologi Rekayasa Perangkat Lunak (Politeknik Negeri Subang) — **Skema 2: AI/Data Mining**
 - **Mitra Studi Observasi & Validasi R&D**: PT Ivonesia Solusi Data (Ivosights)
-- **Metodologi**: CRISP-DM (*Cross-Industry Standard Process for Data Mining*)
+- **Metodologi**: SDLC *Prototyping* dengan Sub-Proses CRISP-DM (*Cross-Industry Standard Process for Data Mining*)
 - **Arsitektur Sistem**:
   - **Backend**: Python 3.11 + FastAPI + SQLAlchemy 2.x + PyJWT + bcrypt
   - **Basis Data**: PostgreSQL Cloud (Supabase) dengan Fallback Otomatis SQLite Lokal (WAL mode)

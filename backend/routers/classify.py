@@ -27,6 +27,7 @@ router = APIRouter(prefix="/api", tags=["Classification & Benchmark"])
 
 MIN_CHAR_LIMIT = 10
 MAX_CHAR_LIMIT = 500
+MAX_CSV_BYTES = 5 * 1024 * 1024
 
 
 class ClassifyRequest(BaseModel):
@@ -43,7 +44,7 @@ class AnalyzeJobRequest(BaseModel):
     post_url: Optional[str] = Field(default=None, description="Alias URL YouTube untuk kompatibilitas frontend")
     csv_data: Optional[str] = Field(default=None, description="String CSV teks komentar mentah")
     scraped_items: Optional[List[Dict[str, Any]]] = Field(default=None, description="Hasil komentar yang sudah ditarik via /api/scrape agar tidak double-scraping")
-    limit: Optional[int] = Field(default=100, description="Jumlah maksimal komentar yang diproses")
+    limit: Optional[int] = Field(default=100, ge=1, le=1000, description="Jumlah maksimal komentar yang diproses (1-1000)")
     sort_by: Optional[str] = Field(default="top", description="Urutan scraping komentar: 'top' (unggulan) atau 'newest' (terbaru)")
 
 
@@ -106,6 +107,11 @@ def analyze_pipeline(
 
     # 1. Jika ada CSV data yang di-upload
     if payload.csv_data and len(payload.csv_data.strip()) > 5:
+        if len(payload.csv_data.encode("utf-8")) > MAX_CSV_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Ukuran berkas CSV melebihi batas maksimal 5 MB.",
+            )
         f = io.StringIO(payload.csv_data.strip())
         reader = csv.reader(f)
         rows = list(reader)

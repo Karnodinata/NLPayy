@@ -228,10 +228,6 @@
                             <span class="w-2 h-2 bg-accentRust" id="credDot"></span>
                             <span class="font-extrabold text-[11px] text-textMain uppercase" id="credHeaderTitle">KREDENSIAL VIEWER (LEVEL 1)</span>
                         </div>
-                        <button onclick="fillDemoCredentials()" type="button"
-                            class="text-[9px] font-code bg-cardWhite hover:bg-[#FFF5E6] px-1.5 py-0.5 border border-borderWood text-textMain font-bold">
-                            [ ISI AKUN DEMO ]
-                        </button>
                     </div>
                     <!-- Username -->
                     <div class="mb-3">
@@ -252,7 +248,7 @@
                         </div>
                         <input
                             class="w-full bg-cardWhite border-2 border-borderWood px-3 py-1.5 text-xs font-code text-textMain shadow-pixel-sm focus:outline-none focus:border-accentRust placeholder:text-[#A8988B]"
-                            id="adminPassword" type="password" value="viewer_nlpayy_2026" />
+                            id="adminPassword" type="password" placeholder="Masukkan kata sandi..." />
                     </div>
                     <p class="mt-2.5 text-[9.5px] font-code text-textMuted leading-snug" id="rolePermissionDesc">
                         Hak Akses Viewer: Melihat dashboard benchmark, riwayat eksperimen, dan uji klasifikasi (tanpa hak koreksi HITL/Admin).
@@ -281,12 +277,6 @@
                             stroke-linecap="round" stroke-linejoin="round"></path>
                     </svg>
                     <span>RESET</span>
-                </button>
-            </div>
-            <!-- Quick Guest Bypass for Fast Demo -->
-            <div class="mt-3 text-center">
-                <button onclick="enterAsPublicGuest()" type="button" class="text-[10px] font-code font-bold text-textMuted hover:text-accentGreen underline">
-                    Lanjutkan sebagai Tamu Publik Tanpa Token (Mode Eksplorasi) &rarr;
                 </button>
             </div>
             <!-- Login Feedback Banner -->
@@ -554,7 +544,6 @@
         const ROLE_PRESETS = {
             viewer: {
                 user: 'viewer_mitra',
-                pass: 'viewer_nlpayy_2026',
                 header: 'KREDENSIAL VIEWER (LEVEL 1 — READ-ONLY)',
                 desc: 'Hak Akses Viewer: Melihat dashboard benchmark, Experiment Registry, dan uji klasifikasi (tanpa hak koreksi HITL/Admin).',
                 btnText: 'AUTENTIKASI JWT (VIEWER)',
@@ -563,7 +552,6 @@
             },
             analyst: {
                 user: 'analis_ivosights',
-                pass: 'analyst_nlpayy_2026',
                 header: 'KREDENSIAL ANALYST (LEVEL 2 — HITL & INGESTI)',
                 desc: 'Hak Akses Analyst: Ekstraksi YouTube/CSV, analisis 4 model, pengiriman koreksi HITL Active Learning, dan ekspor PDF/CSV/Excel.',
                 btnText: 'AUTENTIKASI JWT (ANALYST)',
@@ -572,7 +560,6 @@
             },
             admin: {
                 user: 'admin_nlpayy',
-                pass: 'fastapi_nlp_research_2025',
                 header: 'KREDENSIAL ADMINISTRATOR (LEVEL 3 — FULL CONTROL)',
                 desc: 'Hak Akses Admin: Seluruh akses Analyst + verifikasi antrean HITL, kelola kamus leksikon dinamis, manajemen user, dan pemicu Retraining Forge.',
                 btnText: 'AUTENTIKASI JWT (ADMIN)',
@@ -639,14 +626,9 @@
             document.getElementById('submitBtnText').textContent = cfg.btnText;
             document.getElementById('loginFeedbackBanner').classList.add('hidden');
 
-            fillDemoCredentials();
-            updateBladeColors(cfg.palette);
-        }
-
-        function fillDemoCredentials() {
-            const cfg = ROLE_PRESETS[activeRole] || ROLE_PRESETS.analyst;
             document.getElementById('adminUsername').value = cfg.user;
-            document.getElementById('adminPassword').value = cfg.pass;
+            document.getElementById('adminPassword').value = '';
+            updateBladeColors(cfg.palette);
         }
 
         function togglePasswordVisibility() {
@@ -660,13 +642,6 @@
             setTimeout(() => {
                 mesh.style.transform = "";
             }, 350);
-        }
-
-        function enterAsPublicGuest() {
-            sessionStorage.removeItem('nlpayy_token');
-            sessionStorage.setItem('nlpayy_role', 'guest');
-            sessionStorage.setItem('nlpayy_user', 'Guest Public');
-            window.location.href = 'ingestion.html';
         }
 
         async function executeLogin() {
@@ -720,7 +695,13 @@
                 banner.className = "mt-4 p-3 bg-[#E9FFEC] border-2 border-borderWood shadow-pixel text-xs font-code text-accentGreen flex items-center justify-between";
 
                 setTimeout(() => {
-                    window.location.href = verifiedRole === 'admin' ? 'admin.html' : 'ingestion.html';
+                    if (verifiedRole === 'admin') {
+                        window.location.href = 'admin.html';
+                    } else if (verifiedRole === 'viewer') {
+                        window.location.href = 'analytics.html';
+                    } else {
+                        window.location.href = 'ingestion.html';
+                    }
                 }, 600);
             } catch (err) {
                 msg.textContent = "Gagal menghubungi server autentikasi FastAPI: " + err.message;

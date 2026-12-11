@@ -7,10 +7,24 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <style>
+    body, * {
+      image-rendering: pixelated;
+    }
+
+    .font-jetbrains,
+    .font-heading-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .font-fira {
+      font-family: 'Fira Code', monospace;
+    }
+
     body {
+      font-family: 'JetBrains Mono', monospace;
       background-color: #F4EAD4;
       background-image: 
         linear-gradient(to right, rgba(61, 38, 28, 0.05) 1px, transparent 1px),
@@ -95,7 +109,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-fira text-[#2B2118]">
+<body class="min-h-screen flex flex-col font-jetbrains text-[#2B2118] antialiased">
 
   <!-- Top Sticky Navigation Bar -->
   <header class="w-full bg-[#E2D5BE] border-b-[3px] border-[#3D261C] sticky top-0 z-40 shadow-[0_2px_4px_rgba(61,38,28,0.1)]">
@@ -516,6 +530,15 @@
 
   <!-- Script Interactions -->
   <script>
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // Helper Header Autentikasi JWT Bearer (FR-00)
     function getAuthHeaders(withJson = true) {
       const token = sessionStorage.getItem('nlpayy_token') || '';
@@ -628,7 +651,9 @@
                     toast.className = 'fixed bottom-5 right-5 z-50 bg-[#2D5A27] text-[#FAF6EE] border-2 border-[#2B231B] px-4 py-2.5 font-heading-mono font-bold text-[11px] shadow-[3px_3px_0px_#2B231B] transition-all transform translate-y-2 opacity-0 pointer-events-none flex items-center gap-2';
                     document.body.appendChild(toast);
                 }
-                toast.innerHTML = `<span class="material-symbols-outlined text-[16px]">check_circle</span> <span>${message}</span>`;
+                toast.innerHTML = `<span class="material-symbols-outlined text-[16px]">check_circle</span> <span id="admin-toast-msg"></span>`;
+                const msgEl = document.getElementById('admin-toast-msg');
+                if (msgEl) msgEl.textContent = String(message ?? '');
                 toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
                 toast.classList.add('opacity-100', 'translate-y-0');
                 setTimeout(() => {
@@ -767,28 +792,31 @@
                             card.innerHTML = `
                                 <div class="flex-1 space-y-1.5">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="px-1.5 py-0.5 bg-[#E2D5BE] border border-[#2B231B] font-heading-mono font-bold text-[9px] text-[#2B231B]">${item.id}</span>
-                                        <span class="px-1.5 py-0.5 bg-[#FAF6EE] border border-[#2B231B] font-heading-mono font-bold text-[9px] text-[#2D5A27]">${item.comment_id}</span>
+                                        <span class="px-1.5 py-0.5 bg-[#E2D5BE] border border-[#2B231B] font-heading-mono font-bold text-[9px] text-[#2B231B]">${escapeHtml(item.id)}</span>
+                                        <span class="px-1.5 py-0.5 bg-[#FAF6EE] border border-[#2B231B] font-heading-mono font-bold text-[9px] text-[#2D5A27]">${escapeHtml(item.comment_id)}</span>
                                         ${alPriorityBadge}
-                                        <span class="text-[11px] text-[#693B1B] font-semibold">${item.timestamp}</span>
+                                        <span class="text-[11px] text-[#693B1B] font-semibold">${escapeHtml(item.timestamp)}</span>
                                     </div>
-                                    <p class="text-[13px] text-[#2B231B] font-semibold italic">“${item.raw_text}”</p>
+                                    <p class="text-[13px] text-[#2B231B] font-semibold italic">“${escapeHtml(item.raw_text)}”</p>
                                     <div class="flex items-center gap-2 flex-wrap text-[11px]">
-                                        <span class="px-2 py-0.5 ${prevBadge} border border-[#2B231B] font-heading-mono font-bold text-[9px]">PRED: ${prevIntent}</span>
+                                        <span class="px-2 py-0.5 ${prevBadge} border border-[#2B231B] font-heading-mono font-bold text-[9px]">PRED: ${escapeHtml(prevIntent)}</span>
                                         <span class="font-heading-mono font-bold text-[10px] text-[#2B231B]">➔</span>
-                                        <span class="px-2 py-0.5 ${corrBadge} border border-[#2B231B] font-heading-mono font-bold text-[9px]">KOREKSI: ${corrIntent}</span>
-                                        ${item.notes ? `<span class="text-[10px] text-[#693B1B] font-semibold">(${item.notes})</span>` : ''}
+                                        <span class="px-2 py-0.5 ${corrBadge} border border-[#2B231B] font-heading-mono font-bold text-[9px]">KOREKSI: ${escapeHtml(corrIntent)}</span>
+                                        ${item.notes ? `<span class="text-[10px] text-[#693B1B] font-semibold">(${escapeHtml(item.notes)})</span>` : ''}
                                     </div>
                                 </div>
                                 <div class="flex gap-2 shrink-0 self-end md:self-center">
-                                    <button class="px-3 py-1.5 rpg-btn-primary font-heading-mono font-bold text-[11px] flex items-center gap-1 interactive-shake" onclick="verifyHITL('${item.id}', 'approved')">
+                                    <button type="button" data-hitl-action="approved" class="px-3 py-1.5 rpg-btn-primary font-heading-mono font-bold text-[11px] flex items-center gap-1 interactive-shake">
                                         <span class="material-symbols-outlined text-[15px]">check</span><span>SETUJUI</span>
                                     </button>
-                                    <button class="px-3 py-1.5 rpg-btn-outline font-heading-mono font-bold text-[11px] flex items-center gap-1 interactive-shake" onclick="verifyHITL('${item.id}', 'rejected')">
+                                    <button type="button" data-hitl-action="rejected" class="px-3 py-1.5 rpg-btn-outline font-heading-mono font-bold text-[11px] flex items-center gap-1 interactive-shake">
                                         <span class="material-symbols-outlined text-[15px]">close</span><span>TOLAK</span>
                                     </button>
                                 </div>
                             `;
+                            card.querySelectorAll('[data-hitl-action]').forEach(btn => {
+                                btn.addEventListener('click', () => verifyHITL(item.id, btn.getAttribute('data-hitl-action')));
+                            });
                             container.appendChild(card);
                         });
                     }
@@ -972,7 +1000,7 @@
                 }
 
                 if (filteredSlangKeys.length === 0 && filteredSentimentKeys.length === 0) {
-                    lexiconList.innerHTML = `<div class="p-3 text-center w-full font-fira text-[11px] text-[#8C5835]">Tidak ada entri leksikon yang cocok dengan '${searchTerm}'</div>`;
+                    lexiconList.innerHTML = `<div class="p-3 text-center w-full font-fira text-[11px] text-[#8C5835]">Tidak ada entri leksikon yang cocok dengan '${escapeHtml(searchTerm)}'</div>`;
                     return;
                 }
 
@@ -985,12 +1013,15 @@
                     chip.className = 'group flex items-center gap-1.5 px-2 py-1 bg-[#FFFDF7] border border-[#2B231B] shadow-[1px_1px_0px_#2B231B] text-[#2B231B] text-[11px]';
                     chip.innerHTML = `
                         <span class="w-2 h-2 bg-[#8C5835] border border-[#2B231B] shrink-0"></span>
-                        <span class="font-bold cursor-pointer hover:underline text-[#204e2b]" title="Klik untuk edit slang" onclick="editSlangPrompt('${slang}', '${target.replace(/'/g, "\\'")}')">${slang}</span>
+                        <span data-edit-slang="1" class="font-bold cursor-pointer hover:underline text-[#204e2b]" title="Klik untuk edit slang">${escapeHtml(slang)}</span>
                         <span class="text-[#8C5835]">→</span>
-                        <span class="cursor-pointer hover:underline" title="Klik untuk edit target" onclick="editSlangPrompt('${slang}', '${target.replace(/'/g, "\\'")}')">${target}</span>
+                        <span data-edit-slang="1" class="cursor-pointer hover:underline" title="Klik untuk edit target">${escapeHtml(target)}</span>
                         <span class="px-1 py-0.2 bg-[#E2D5BE] border border-[#2B231B] text-[8.5px] font-heading-mono font-bold">SLANG</span>
-                        <button type="button" onclick="deleteSlangEntry('${slang}')" title="Hapus slang" class="ml-1 text-[#BA1A1A] hover:bg-[#BA1A1A] hover:text-white rounded px-1 font-bold text-[11px] leading-none transition-colors">✕</button>
+                        <button type="button" data-del-slang="1" title="Hapus slang" class="ml-1 text-[#BA1A1A] hover:bg-[#BA1A1A] hover:text-white rounded px-1 font-bold text-[11px] leading-none transition-colors">✕</button>
                     `;
+                    chip.querySelectorAll('[data-edit-slang]').forEach(el => el.addEventListener('click', () => editSlangPrompt(slang, target)));
+                    const delBtn = chip.querySelector('[data-del-slang]');
+                    if (delBtn) delBtn.addEventListener('click', () => deleteSlangEntry(slang));
                     lexiconList.appendChild(chip);
                 });
 
@@ -998,7 +1029,7 @@
                 filteredSentimentKeys.forEach(kw => {
                     const item = sentimentWeights[kw];
                     const intent = (item.intent || 'complaint').toLowerCase();
-                    const weight = item.weight || 2.0;
+                    const weight = Number(item.weight || 2.0);
 
                     let colorPip = 'bg-[#2D5A27]';
                     let intentBadgeClass = 'bg-[#bcefc0] text-[#2D5A27]';
@@ -1017,11 +1048,15 @@
                     chip.className = 'group flex items-center gap-1.5 px-2 py-1 bg-[#FFFDF7] border border-[#2B231B] shadow-[1px_1px_0px_#2B231B] text-[#2B231B] text-[11px]';
                     chip.innerHTML = `
                         <span class="w-2 h-2 ${colorPip} border border-[#2B231B] shrink-0"></span>
-                        <span class="font-bold cursor-pointer hover:underline text-[#2B231B]" title="Klik untuk edit bobot" onclick="editSentimentPrompt('${kw}', '${intent}', ${weight})">${kw}</span>
-                        <span class="${intentBadgeClass} border border-[#2B231B] px-1 font-heading-mono font-bold text-[8.5px] uppercase">${intent}</span>
+                        <span data-edit-sent="1" class="font-bold cursor-pointer hover:underline text-[#2B231B]" title="Klik untuk edit bobot">${escapeHtml(kw)}</span>
+                        <span class="${intentBadgeClass} border border-[#2B231B] px-1 font-heading-mono font-bold text-[8.5px] uppercase">${escapeHtml(intent)}</span>
                         <span class="text-[#2D5A27] font-bold text-[10px]">${weight}x</span>
-                        <button type="button" onclick="deleteSentimentEntry('${kw}')" title="Hapus bobot sentimen" class="ml-1 text-[#BA1A1A] hover:bg-[#BA1A1A] hover:text-white rounded px-1 font-bold text-[11px] leading-none transition-colors">✕</button>
+                        <button type="button" data-del-sent="1" title="Hapus bobot sentimen" class="ml-1 text-[#BA1A1A] hover:bg-[#BA1A1A] hover:text-white rounded px-1 font-bold text-[11px] leading-none transition-colors">✕</button>
                     `;
+                    const editSentEl = chip.querySelector('[data-edit-sent]');
+                    if (editSentEl) editSentEl.addEventListener('click', () => editSentimentPrompt(kw, intent, weight));
+                    const delSentBtn = chip.querySelector('[data-del-sent]');
+                    if (delSentBtn) delSentBtn.addEventListener('click', () => deleteSentimentEntry(kw));
                     lexiconList.appendChild(chip);
                 });
             }
@@ -1333,12 +1368,12 @@
                     }
 
                     tbody.innerHTML = _cachedExperiments.map((exp, idx) => `
-                        <tr onclick="selectExperimentRun('${exp.run_code}')"
+                        <tr data-exp-code="${escapeHtml(exp.run_code)}"
                             class="cursor-pointer border-b border-[#3D261C]/20 hover:bg-[#F5EEDB] transition-colors ${idx === 0 ? 'bg-[#F5EEDB]/70' : ''}">
-                            <td class="p-2 font-jetbrains font-bold text-[10px] text-[#204e2b] whitespace-nowrap">${exp.run_code}</td>
+                            <td class="p-2 font-jetbrains font-bold text-[10px] text-[#204e2b] whitespace-nowrap">${escapeHtml(exp.run_code)}</td>
                             <td class="p-2">
-                                <div class="font-bold text-[#2B2118]">${exp.model_name}</div>
-                                <div class="text-[9.5px] text-[#5C3D2E] uppercase">${exp.run_type} • Train ${Number(exp.train_size).toLocaleString()}</div>
+                                <div class="font-bold text-[#2B2118]">${escapeHtml(exp.model_name)}</div>
+                                <div class="text-[9.5px] text-[#5C3D2E] uppercase">${escapeHtml(exp.run_type)} • Train ${Number(exp.train_size).toLocaleString()}</div>
                             </td>
                             <td class="p-2 text-right font-jetbrains font-bold">${Number(exp.accuracy).toFixed(2)}%</td>
                             <td class="p-2 text-right font-jetbrains font-bold text-[#204e2b]">${Number(exp.macro_f1).toFixed(2)}%</td>
@@ -1346,6 +1381,9 @@
                             <td class="p-2 text-right font-jetbrains text-[10px] whitespace-nowrap">${Number(exp.latency_ms).toFixed(2)} ms • ${Number(exp.ram_mb).toFixed(1)} MB</td>
                         </tr>
                     `).join('');
+                    tbody.querySelectorAll('tr[data-exp-code]').forEach(row => {
+                        row.addEventListener('click', () => selectExperimentRun(row.getAttribute('data-exp-code')));
+                    });
 
                     renderConfusionMatrixPanel(_cachedExperiments[0]);
                 } catch (e) {
@@ -1370,7 +1408,7 @@
                                 const pTxt = m.p_value_exact < 0.0001 ? '&lt; 0.0001' : Number(m.p_value_exact).toFixed(4);
                                 const dSign = m.delta_accuracy >= 0 ? '+' : '';
                                 return `<tr class="border-b border-[#3D261C]/15">
-                                    <td class="p-1.5 font-semibold text-[#2B2118]">${m.pair}</td>
+                                    <td class="p-1.5 font-semibold text-[#2B2118]">${escapeHtml(m.pair)}</td>
                                     <td class="p-1.5 text-right font-jetbrains">${dSign}${Number(m.delta_accuracy).toFixed(2)}%</td>
                                     <td class="p-1.5 text-right font-jetbrains">${Number(m.chi2_continuity_corrected).toFixed(2)}</td>
                                     <td class="p-1.5 text-right font-jetbrains font-bold">${pTxt}</td>
@@ -1385,7 +1423,7 @@
                                 const dCls = dVal < 0 ? 'text-[#BA1A1A] font-bold' : 'text-[#204e2b] font-bold';
                                 const dTxt = (dVal >= 0 ? '+' : '') + dVal.toFixed(2) + '%';
                                 return `<tr class="border-b border-[#3D261C]/15">
-                                    <td class="p-1.5 text-[#2B2118]">${a.configuration}</td>
+                                    <td class="p-1.5 text-[#2B2118]">${escapeHtml(a.configuration)}</td>
                                     <td class="p-1.5 text-right font-jetbrains font-bold">${Number(a.macro_f1).toFixed(2)}%</td>
                                     <td class="p-1.5 text-right font-jetbrains ${dCls}">${dTxt}</td>
                                 </tr>`;

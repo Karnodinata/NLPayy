@@ -4,10 +4,12 @@ Mengekstrak komentar publik langsung dari video YouTube (kebijakan publik, polit
 100% Data Riil: Cepat, stabil, dan bebas login wall.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from typing import Optional
 
+from backend.auth import require_roles
+from backend.models import User
 from backend.services.scrape_service import scrape_youtube_comments
 
 router = APIRouter(prefix="/api", tags=["Scraping Ingestion"])
@@ -16,12 +18,15 @@ router = APIRouter(prefix="/api", tags=["Scraping Ingestion"])
 class ScrapeRequest(BaseModel):
     video_url: Optional[str] = Field(default=None, description="URL video/shorts YouTube publik")
     post_url: Optional[str] = Field(default=None, description="Alias URL untuk kompatibilitas frontend")
-    max_comments: Optional[int] = Field(default=100, description="Maksimum komentar yang diambil")
+    max_comments: Optional[int] = Field(default=100, ge=1, le=500, description="Maksimum komentar yang diambil (1-500)")
     sort_by: Optional[str] = Field(default="top", description="Pilihan urutan komentar: 'top' (unggulan) atau 'newest' (terbaru)")
 
 
 @router.post("/scrape")
-def trigger_scrape(payload: ScrapeRequest):
+def trigger_scrape(
+    payload: ScrapeRequest,
+    _user: User = Depends(require_roles("admin", "analyst")),
+):
     """
     Ekstrak komentar publik dari video YouTube secara riil.
     Tanpa data dummy: Mengembalikan komentar asli dari penonton video YouTube publik.

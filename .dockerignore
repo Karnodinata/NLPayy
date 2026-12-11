@@ -12,4 +12,10 @@ venv/
 IndoBERT/indoBERT_general/
 IndoBERT/indobert_general_final_old/
 Dataset/*_merged_tmp.csv
+scripts/dev_archive/
+scripts/data_pipeline/
+docs/
+tests/
+.coverage
+*.md
 *.log

@@ -1,16 +1,20 @@
 """
 Model Service — Abstraksi Inferensi untuk 4 Model NLP:
 1. Custom Lexicon (Rule-Based Heuristic)
-2. Complement Naive Bayes (Bayesian + 11 Signal Features)
+2. Complement Naive Bayes (Bayesian + 15 Signal Features)
 3. Support Vector Machine / LinearSVC (Calibrated Probabilities)
 4. IndoBERT Transformer (Fine-Tuned Indonesian BERT)
 """
 
+import logging
 import sys
+import threading
 import time
 import json
 from pathlib import Path
 from typing import List, Dict, Any, Optional
+
+logger = logging.getLogger("nlpayy.models")
 
 from backend.config import (
     PROJECT_ROOT,
@@ -36,7 +40,8 @@ for p in [PROJECT_ROOT, LEXICON_DIR, NAIVE_BAYES_DIR, SVM_DIR, INDOBERT_DIR]:
     if str_p not in sys.path:
         sys.path.insert(0, str_p)
 
-# Lazy import references
+# Lazy import references & concurrency lock
+_MODEL_LOAD_LOCK = threading.Lock()
 _lexicon_mod = None
 _nb_mod = None
 _svm_mod = None
@@ -46,44 +51,52 @@ _indobert_mod = None
 def get_lexicon_classifier():
     global _lexicon_mod
     if _lexicon_mod is None:
-        try:
-            import lexicon_classifier as lc
-            _lexicon_mod = lc
-        except Exception as e:
-            print(f"[!] Error loading Lexicon module: {e}")
+        with _MODEL_LOAD_LOCK:
+            if _lexicon_mod is None:
+                try:
+                    import lexicon_classifier as lc
+                    _lexicon_mod = lc
+                except Exception:
+                    logger.exception("Gagal memuat modul Lexicon classifier")
     return _lexicon_mod
 
 
 def get_nb_classifier():
     global _nb_mod
     if _nb_mod is None:
-        try:
-            import naive_bayes_classifier as nbc
-            _nb_mod = nbc
-        except Exception as e:
-            print(f"[!] Error loading Naive Bayes module: {e}")
+        with _MODEL_LOAD_LOCK:
+            if _nb_mod is None:
+                try:
+                    import naive_bayes_classifier as nbc
+                    _nb_mod = nbc
+                except Exception:
+                    logger.exception("Gagal memuat modul Naive Bayes classifier")
     return _nb_mod
 
 
 def get_svm_classifier():
     global _svm_mod
     if _svm_mod is None:
-        try:
-            import svm_classifier as svmc
-            _svm_mod = svmc
-        except Exception as e:
-            print(f"[!] Error loading SVM module: {e}")
+        with _MODEL_LOAD_LOCK:
+            if _svm_mod is None:
+                try:
+                    import svm_classifier as svmc
+                    _svm_mod = svmc
+                except Exception:
+                    logger.exception("Gagal memuat modul SVM classifier")
     return _svm_mod
 
 
 def get_indobert_classifier():
     global _indobert_mod
     if _indobert_mod is None:
-        try:
-            import indobert_classifier as ibc
-            _indobert_mod = ibc
-        except Exception as e:
-            print(f"[!] Error loading IndoBERT module: {e}")
+        with _MODEL_LOAD_LOCK:
+            if _indobert_mod is None:
+                try:
+                    import indobert_classifier as ibc
+                    _indobert_mod = ibc
+                except Exception:
+                    logger.exception("Gagal memuat modul IndoBERT classifier")
     return _indobert_mod
 
 

@@ -59,7 +59,8 @@ RHETORICAL_ATTACK_TRIGGERS = [
     r"\b(buzzer|cebong|kadrun|bot|penjilat)\s*(ya|kah|kan|lu|kamu|lo)\b",
     r"\b(bisa mikir|waras|sehat)\s*(gak|tidak|kah)?\b",
     r"\b(kok\s+(bego|tolol|goblok|aneh|kocak|lucu|bangsat|bisa|malah|gini|gitu|begitu|begini))\b",
-    r"\b(sampai kapan|mau sampai kapan|apa gunanya|buat apa|gimana mau maju)\b",
+    r"\b(sampai kapan|mau sampai kapan|apa gunanya|buat apa|gimana mau maju|mana janji|gini amat|apa kabar)\b",
+    r"\b(siapa yang tanggung jawab|apa tidak malu|terus nasib|kapan sembuhnya|kapan majunya|kapan beresnya)\b",
     r"\b(tolol|bego|goblok|idiot|anjing|babi|kontol|bangsat|tai|dungu)\b",
 ]
 

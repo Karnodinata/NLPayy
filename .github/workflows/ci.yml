@@ -58,4 +58,4 @@ jobs:
           DATABASE_URL: ""
           NLPAYY_JWT_SECRET: "ci-test-jwt-secret-key-minimum-32-bytes-long"
         run: |
-          pytest tests/test_api.py -v --cov=backend --cov-report=term-missing
+          pytest tests/test_api.py -v --cov=backend --cov-report=term-missing --cov-fail-under=80

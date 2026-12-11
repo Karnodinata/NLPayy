@@ -7,6 +7,7 @@ dan menyimpan log eksperimen beserta Confusion Matrix 4x4 ke tabel `experiment_r
 
 import importlib
 import json
+import os
 import sys
 import threading
 import time
@@ -203,22 +204,34 @@ def run_retrain_pipeline(triggered_by: str = "admin") -> None:
 
         import naive_bayes_classifier as nbc
         importlib.reload(nbc)
-        nb_res = nbc.train_model(dataset_path=merged_csv_path, save_path=str(NB_MODEL_PATH))
+        nb_tmp = NB_MODEL_PATH.with_name(f"{NB_MODEL_PATH.name}.tmp")
+        try:
+            nb_res = nbc.train_model(dataset_path=merged_csv_path, save_path=str(nb_tmp))
+            os.replace(nb_tmp, NB_MODEL_PATH)
+        finally:
+            if nb_tmp.exists():
+                try:
+                    nb_tmp.unlink()
+                except Exception:
+                    pass
         nb_val_acc = float(nb_res["accuracy"])
 
         _set_status(68, "TRAINING_SVM", "Melatih Support Vector Machine (LinearSVC Calibrated)...")
 
         import svm_classifier as svmc
         importlib.reload(svmc)
+        svm_tmp = SVM_MODEL_PATH.with_name(f"{SVM_MODEL_PATH.name}.tmp")
         try:
-            svm_res = svmc.train_model(dataset_path=merged_csv_path, save_path=str(SVM_MODEL_PATH))
+            svm_res = svmc.train_model(dataset_path=merged_csv_path, save_path=str(svm_tmp))
+            os.replace(svm_tmp, SVM_MODEL_PATH)
             svm_val_acc = float(svm_res["accuracy"])
         finally:
-            if tmp_file is not None and tmp_file.exists():
-                try:
-                    tmp_file.unlink()
-                except Exception:
-                    pass
+            for leftover in (svm_tmp, tmp_file):
+                if leftover is not None and leftover.exists():
+                    try:
+                        leftover.unlink()
+                    except Exception:
+                        pass
 
         _set_status(88, "EVALUATING_GOLD", "Mencatat Confusion Matrix & metrik ke Experiment Registry...")
         nb_exp = _evaluate_and_register(
@@ -226,7 +239,7 @@ def run_retrain_pipeline(triggered_by: str = "admin") -> None:
             model_name="Complement Naive Bayes",
             paradigm="Bayesian Probabilistik + Word/Char TF-IDF & Sinyal",
             predict_fn=lambda t: nbc.predict_sentiment(t, model_path=str(NB_MODEL_PATH)),
-            hyperparams={"alpha": 0.35, "word_ngram": [1, 3], "char_wb_ngram": [3, 5], "hitl_added": approved_count},
+            hyperparams={"alpha": 0.4, "word_ngram": [1, 3], "char_wb_ngram": [3, 5], "signals": 15, "hitl_added": approved_count},
             train_size=total_rows,
             approved_hitl_count=approved_count,
             triggered_by=triggered_by,

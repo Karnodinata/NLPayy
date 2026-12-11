@@ -5,12 +5,12 @@
 - **Program Studi & Skema**: D4 Teknologi Rekayasa Perangkat Lunak (Politeknik Negeri Subang) — **Skema 2: AI/Data Mining**
 - **Mitra Studi Observasi & Validasi R&D**: PT Ivonesia Solusi Data (Ivosights) — Jl. Tebet Raya No. 62, Tebet Timur, Jakarta Selatan 12820
 - **Penanggung Jawab Mitra**: Hanif Hamzah (Manager Human Capital) & Tim Cakradata
-- **Metodologi Pengembangan**: CRISP-DM (*Cross-Industry Standard Process for Data Mining*)
+- **Metodologi Pengembangan**: SDLC *Prototyping* dengan Sub-Proses CRISP-DM (*Cross-Industry Standard Process for Data Mining*)
 - **Pola Arsitektur**: *Production-Ready Layered REST API Web Architecture*
-  - **Backend AI Engine & Keamanan**: Python 3.11 + FastAPI + SQLAlchemy 2.x + JWT (`bcrypt` + HS256, 3-Role RBAC)
+  - **Backend AI Engine & Keamanan**: Python 3.11 + FastAPI + SQLAlchemy 2.x + JWT (`bcrypt` + HS256, 3-Role RBAC, Login Rate Limiter, Anti-XSS)
   - **Basis Data Relasional**: PostgreSQL Cloud (Supabase Session Pooler) + Fallback Otomatis SQLite Lokal (WAL mode)
   - **Antarmuka Web (Frontend)**: HTML5, Tailwind CSS, JavaScript Modular (`login.html`, `ingestion.html`, `analytics.html`, `admin.html`)
-  - **DevOps & Pengujian**: Docker, GitHub Actions CI, Pytest (`82%` coverage), Locust Load Testing, ISO/IEC/IEEE 29119-3, & UAT/SUS
+  - **DevOps & Pengujian**: Docker, GitHub Actions CI, Pytest (`17` tests, `81.30%` coverage), Locust Load Testing, ISO/IEC/IEEE 29119-3, & UAT/SUS
 - **Versi**: 4.0.0 (Selaras Dokumen Usulan T-01 Revisi & Implementasi Produksi)
 
 ---
@@ -59,20 +59,20 @@ Dilatih pada korpus Co-Training steril `Dataset/dataset_general_corpus.csv` (**2
 
 | Algoritma | Accuracy | Precision (Macro) | Recall (Macro) | Macro F1 | Cohen's Kappa | Avg Latency | RAM Delta (+) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 61,75% | 62,48% | 61,89% | 61,80% | 0,4897 | 0,34 ms | 0,59 MB |
-| **Complement Naive Bayes** | **71,25%** | **71,34%** | **71,40%** | **71,05%** | **0,6167** | 6,44 ms | 24,27 MB |
-| **SVM (LinearSVC)** | 70,90% | 70,95% | 71,02% | 70,56% | 0,6119 | 7,01 ms | 30,65 MB |
-| **IndoBERT (Fine-Tuned)** | 68,90% | 69,09% | 68,94% | 68,69% | 0,5850 | 35,53 ms | 630,44 MB (+616,93 MB VRAM) |
+| **Custom Lexicon** | 61,75% | 62,48% | 61,89% | 61,80% | 0,4897 | 0,28 ms | 0,59 MB |
+| **Complement Naive Bayes** | **71,35%** | 71,45% | **71,49%** | **71,23%** | **0,6180** | 5,10 ms | 24,27 MB |
+| **SVM (LinearSVC)** | 70,75% | 70,81% | 70,84% | 70,57% | 0,6098 | 3,86 ms | 30,65 MB |
+| **IndoBERT (Fine-Tuned)** | 71,15% | **71,71%** | 71,22% | 70,83% | 0,6151 | 19,98 ms | 630,44 MB (+616,93 MB VRAM) |
 
-- **Temuan McNemar's Test**: Perbandingan `Complement NB vs SVM` menghasilkan $\chi^2 = 0,2057$ dan $p = 0,6503$ (setara secara statistik), sementara keduanya unggul signifikan atas `IndoBERT` ($p = 0,0104$ & $p = 0,0127$) dan `Custom Lexicon` ($p < 0,0001$) dengan biaya memori 26x lebih hemat daripada IndoBERT.
-- **Temuan Ablation Study**: Penambahan normalisasi slang, char n-gram (3–5), dan 15 sinyal linguistik/sarkasme menaikkan Macro F1 sebesar **`+5,37%`** dibanding baseline unigram mentah (`65,74%` menjadi `71,11%`).
+- **Temuan McNemar's Test**: Ketiga model ML/DL (`NB 71,35%`, `IndoBERT 71,15%`, `SVM 70,75%`) menembus `Kappa >= 0,60` (*Substantial Agreement*) dan unggul signifikan atas `Custom Lexicon` ($p < 0,0001$). Perbandingan `Complement NB vs IndoBERT` menghasilkan $\chi^2 = 0,0328$ dan $p = 0,8562$ (setara secara statistik), namun `Complement NB` berjalan **3,9x lebih cepat** dengan RAM **26x lebih hemat** tanpa VRAM GPU.
+- **Temuan Ablation Study**: Penambahan normalisasi slang, char n-gram (3–5), dan 15 sinyal linguistik/sarkasme menaikkan Macro F1 sebesar **`+5,68%`** dibanding baseline unigram mentah (`65,74%` menjadi `71,42%`).
 
 ---
 
 ## 5. Jaminan Kualitas 5 Lapis (5-Layer Verification)
 
 1. **Lapis 1 — Evaluasi Model AI**: Confusion Matrix 4x4, metrik klasifikasi, Hyperparameter Tuning (8 run), Ablation Study (4 run), dan McNemar's Test (6 pasangan) tercatat di PostgreSQL Supabase.
-2. **Lapis 2 — Unit & Integration API Testing**: `16/16` kasus uji `pytest` lulus dengan **82% backend code coverage**.
+2. **Lapis 2 — Unit & Integration API Testing**: `17/17` kasus uji `pytest` lulus dengan **81,30% backend code coverage** (gerbang CI `--cov-fail-under=80`).
 3. **Lapis 3 — Load & Concurrency Testing**: Uji beban `Locust` (20 *concurrent users*) mencatat throughput **85,84 req/s**, p95 inferensi klasik+XAI **25,0 ms**, dan **0,0% error rate**.
 4. **Lapis 4 — Black-Box Functional Testing**: `20/20` kasus uji berstandar **ISO/IEC/IEEE 29119-3** tervalidasi (`docs/TESTING_5_LAYERS.md`).
 5. **Lapis 5 — Mitra UAT & SUS**: Instrumen 10 skenario UAT dan 10 butir kuesioner SUS (target skor `>= 75,0`) siap diujikan bersama mitra (`docs/UAT_SUS_INSTRUMENT.md`).

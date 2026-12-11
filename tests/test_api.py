@@ -142,11 +142,42 @@ def test_analyze_csv_cached_and_error_paths():
 
 
 def test_scrape_validation_paths():
-    empty_res = client.post("/api/scrape", json={"video_url": "   "})
+    # Tanpa token -> 401
+    assert client.post("/api/scrape", json={"video_url": "https://youtu.be/XVKUXi--rG8"}).status_code == 401
+
+    # Viewer -> 403
+    viewer_tok = _login_as(
+        os.getenv("NLPAYY_VIEWER_USER", "viewer_mitra"),
+        os.getenv("NLPAYY_VIEWER_PASSWORD", "viewer_nlpayy_2026"),
+    )
+    assert client.post(
+        "/api/scrape",
+        json={"video_url": "https://youtu.be/XVKUXi--rG8"},
+        headers={"Authorization": f"Bearer {viewer_tok}"},
+    ).status_code == 403
+
+    # Analyst / Admin -> lolos RBAC, cek batas max_comments & validasi URL
+    analyst_tok = _login_as(
+        os.getenv("NLPAYY_ANALYST_USER", "analis_ivosights"),
+        os.getenv("NLPAYY_ANALYST_PASSWORD", "analyst_nlpayy_2026"),
+    )
+    analyst_hdr = {"Authorization": f"Bearer {analyst_tok}"}
+
+    assert client.post(
+        "/api/scrape",
+        json={"video_url": "https://youtu.be/XVKUXi--rG8", "max_comments": 99999},
+        headers=analyst_hdr,
+    ).status_code == 422
+
+    empty_res = client.post("/api/scrape", json={"video_url": "   "}, headers=analyst_hdr)
     assert empty_res.status_code == 200
     assert empty_res.json()["error_type"] == "EMPTY_URL"
 
-    invalid_res = client.post("/api/scrape", json={"video_url": "https://example.com/not-youtube"})
+    invalid_res = client.post(
+        "/api/scrape",
+        json={"video_url": "https://example.com/not-youtube"},
+        headers=analyst_hdr,
+    )
     assert invalid_res.status_code == 200
     assert invalid_res.json()["status"] == "error"
 
@@ -373,6 +404,43 @@ def test_unit_retrain_status_helpers():
     st = get_retrain_status()
     assert st["status"] == "IDLE"
     assert st["progress"] == 0
+
+
+def test_security_hardening_and_rate_limiting():
+    from backend.routers.auth import _reset_login_rate_limiter
+
+    # 1. Folder /Dataset/ tidak terekspos publik via HTTP
+    assert client.get("/Dataset/nlpayy_local.db").status_code == 404
+
+    # 2. HTTP security headers hadir di setiap respons
+    health_res = client.get("/api/health")
+    assert health_res.status_code == 200
+    assert health_res.headers.get("x-content-type-options") == "nosniff"
+    assert health_res.headers.get("x-frame-options") == "DENY"
+    assert "strict-origin" in (health_res.headers.get("referrer-policy") or "")
+
+    # 3. Batas limit (422) & ukuran CSV maksimal 5 MB (413) pada /api/analyze
+    assert client.post(
+        "/api/analyze",
+        json={"models": ["lexicon"], "csv_data": "komentar\nKomentar panjang yang valid untuk pengujian\n", "limit": 99999},
+    ).status_code == 422
+
+    oversized_csv = "komentar\n" + ("a" * (5 * 1024 * 1024 + 1024))
+    assert client.post(
+        "/api/analyze",
+        json={"models": ["lexicon"], "csv_data": oversized_csv, "limit": 10},
+    ).status_code == 413
+
+    # 4. Brute-force rate limiter login (429 setelah 10 gagal berturut-turut)
+    _reset_login_rate_limiter()
+    try:
+        for _ in range(10):
+            r = client.post("/api/auth/login", json={"username": "admin_nlpayy", "password": "wrong_password"})
+            assert r.status_code == 401
+        blocked = client.post("/api/auth/login", json={"username": "admin_nlpayy", "password": "wrong_password"})
+        assert blocked.status_code == 429
+    finally:
+        _reset_login_rate_limiter()
 
 
 if __name__ == "__main__":

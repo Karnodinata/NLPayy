@@ -42,14 +42,26 @@ if not INDOBERT_MODEL_DIR.exists():
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 SQLITE_FALLBACK_URL = f"sqlite:///{LOCAL_SQLITE_PATH.as_posix()}"
 
-# Konfigurasi Keamanan JWT & RBAC
-JWT_SECRET_KEY = os.getenv("NLPAYY_JWT_SECRET", "nlpayy-dev-jwt-secret-key-2026-trpl-polsub-32bytes")
-JWT_ALGORITHM = "HS256"
-JWT_EXPIRE_HOURS = int(os.getenv("NLPAYY_JWT_EXPIRE_HOURS", "12"))
-
-# Server Settings
+# Server & Debug Settings
 HOST = os.getenv("NLPAYY_HOST", "0.0.0.0")
 PORT = int(os.getenv("NLPAYY_PORT", "8000"))
 DEBUG = os.getenv("NLPAYY_DEBUG", "true").lower() == "true"
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv("NLPAYY_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",")
+    if o.strip()
+]
+
+# Konfigurasi Keamanan JWT & RBAC
+_RAW_JWT_SECRET = os.getenv("NLPAYY_JWT_SECRET", "").strip()
+if not _RAW_JWT_SECRET:
+    if not DEBUG:
+        raise RuntimeError("NLPAYY_JWT_SECRET wajib diset di environment saat mode produksi (NLPAYY_DEBUG=false).")
+    _RAW_JWT_SECRET = "nlpayy-dev-jwt-secret-key-2026-trpl-polsub-32bytes"
+
+JWT_SECRET_KEY = _RAW_JWT_SECRET
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_HOURS = int(os.getenv("NLPAYY_JWT_EXPIRE_HOURS", "12"))
+
 APP_NAME = "NLPayy - Multi-Model NLP Sentiment & Intent API"
 VERSION = "2.1.0"

@@ -149,8 +149,11 @@ GENUINE_Q_RE = re.compile(
     re.I,
 )
 RHETORICAL_COMP_RE = re.compile(
-    r"(\b(sampai\s+kapan|mau\s+sampai\s+kapan|apa\s+gunanya|buat\s+apa|untuk\s+apa)\b|"
-    r"\b(kok)\s+(malah|gini|gitu|begitu|begini|bisa\s+bisanya|lambat|mahal|rusak|jelek|aneh|parah|tidak|gak|ga|belum)\b|"
+    r"(\b(sampai\s+kapan|mau\s+sampai\s+kapan|apa\s+gunanya|buat\s+apa|untuk\s+apa|mana\s+janji|apa\s+kabar)\b|"
+    r"\b(kok)\s+(malah|gini|gitu|begitu|begini|bisa\s+bisanya|lambat|mahal|rusak|jelek|aneh|parah|tidak|gak|ga|belum|gini\s+amat)\b|"
+    r"\b(serius|masa)\s+(gini|gitu|kayak\s+gini|sekarang|masih|begitu|mahal|rusak|eror|error|down)\b|"
+    r"\b(gini\s+amat|terus\s+nasib|siapa\s+yang\s+tanggung\s+jawab|apa\s+tidak\s+malu|apa\s+gak\s+malu)\b|"
+    r"\b(kapan)\s+(sembuhnya|majunya|beresnya|selesainya|sadarnya|diperbaiki|berubah)\b|"
     r"\b(gimana|bagaimana)\s+(mau\s+maju|tidak\s+rusak|gak\s+hancur|rakyat)\b|"
     r"\b(kenapa|mengapa)\s+(malah|selalu|terus|harus\s+rakyat|pejabat|korupsi)\b|"
     r"\b(waras|otak|malu|sadar)\s+(tidak|gak|ga|mana|dimana)\b)",
@@ -224,6 +227,15 @@ def extract_signal_features(text_series):
         ask_adv = 1.0 if (
             has_q > 0 and re.search(r"\b(minta\s+saran|saran\s+dong|worth\s+it|pilih\s+mana|mending\s+mana)\b", t_all)
         ) else 0.0
+
+        # Grievance dampening: keluhan retoris atau keluhan-tuntutan tidak boleh bias ke question/suggestion
+        has_constructive_sugg = bool(
+            re.search(r"\b(saran\s+saya|saran\s+buat|sebaiknya|alangkah\s+baiknya|mending)\b", t_all)
+        )
+        if is_comp > 0 or is_rhet_c > 0 or sarc > 0:
+            has_q *= 0.2
+            if not has_constructive_sugg:
+                is_sugg = 0.0
 
         features.append([
             has_q, pure_q, has_ex, w_len, caps,

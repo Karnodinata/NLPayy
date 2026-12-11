@@ -8,7 +8,7 @@
 
 ## Overview
 
-**NLPayy** is a production-ready, REST API-first full-stack web application engineered under the **CRISP-DM** methodology (**Skema 2: AI/Data Mining — D4 Teknologi Rekayasa Perangkat Lunak, Politeknik Negeri Subang**) to ingest, preprocess, classify, explain, and statistically benchmark Indonesian YouTube comments across **four distinct NLP paradigms**. While the underlying NLP engine and 29,225-row zero-leakage Co-Trained corpus generalize across 7 Indonesian social media domains, the formal academic case study focuses on **public policy and political discourse on YouTube**, utilizing **PT Ivonesia Solusi Data (Ivosights)** as an independent R&D benchmarking and empirical observation environment.
+**NLPayy** is a production-ready, REST API-first full-stack web application engineered under **SDLC Prototyping** with **CRISP-DM** embedded as the dedicated NLP data and modeling sub-process (**Skema 2: AI/Data Mining — D4 Teknologi Rekayasa Perangkat Lunak, Politeknik Negeri Subang**) to ingest, preprocess, classify, explain, and statistically benchmark Indonesian YouTube comments across **four distinct NLP paradigms**. While the underlying NLP engine and 29,225-row zero-leakage corpus generalize across 7 Indonesian social media domains, the formal academic case study focuses on **public policy and political discourse on YouTube**, utilizing **PT Ivonesia Solusi Data (Ivosights)** as an independent R&D benchmarking and empirical observation environment.
 
 ### Key Engineering & Research Highlights
 
@@ -21,7 +21,7 @@
 - **JWT Authentication (`bcrypt` + HS256) & 3-Role RBAC**: Server-enforced authorization separating `Viewer` (read-only), `Analyst` (ingestion, analysis, HITL submission, export), and `Admin` (HITL approval, dynamic lexicon CRUD, user management, background retraining).
 - **Active Learning Human-in-the-Loop (HITL)**: Automatically ranks ambiguous comments using inter-model disagreement and top-1/top-2 probability margin uncertainty scores.
 - **Experiment Registry & Statistical Rigor**: Persists every baseline, Hyperparameter Tuning, Ablation Study, and HITL retraining run with its 4x4 Confusion Matrix, paired with exact binomial **McNemar's Statistical Significance Tests** on a zero-leakage **2,000-comment Unseen Gold Standard Test Set**.
-- **Multi-Format Reporting & DevOps Ready**: A4 PDF, UTF-8 BOM CSV, and Excel (`.xls`) exports; containerized via `Dockerfile` & `docker-compose.yml`; verified by **GitHub Actions CI**, **Pytest (`82%` backend coverage)**, **Locust Load Testing (`85.84 RPS`, `0%` error)**, and **ISO/IEC/IEEE 29119-3** Black-Box test matrices.
+- **Multi-Format Reporting, Hardening & DevOps Ready**: A4 PDF, UTF-8 BOM CSV, and Excel (`.xls`) exports; login brute-force rate limiting, strict frontend XSS escaping & JWT auth-guards; containerized via `Dockerfile` & `docker-compose.yml`; verified by **GitHub Actions CI**, **Pytest (`17` tests, `81.30%` backend coverage with `>= 80%` gate)**, **Locust Load Testing (`85.84 RPS`, `0%` error)**, and **ISO/IEC/IEEE 29119-3** Black-Box test matrices.
 
 ---
 
@@ -61,14 +61,14 @@ Zero-leakage evaluation trained strictly on `Dataset/dataset_general_corpus.csv`
 
 | Algorithm | Accuracy | Macro Precision | Macro Recall | Macro F1 | Cohen's Kappa | Avg Latency | RAM (+) | GPU VRAM |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom Lexicon** | 61.75% | 62.48% | 61.89% | 61.80% | 0.4897 | 0.34 ms | 0.6 MB | 0.0 MB |
-| **Complement Naive Bayes** | **71.25%** | **71.34%** | **71.40%** | **71.05%** | **0.6167** | 6.44 ms | 24.3 MB | 0.0 MB |
-| **SVM (LinearSVC)** | 70.90% | 70.95% | 71.02% | 70.56% | 0.6119 | 7.01 ms | 30.6 MB | 0.0 MB |
-| **IndoBERT (Fine-Tuned)** | 68.90% | 69.09% | 68.94% | 68.69% | 0.5850 | 35.53 ms | 630.4 MB | 616.9 MB |
+| **Custom Lexicon** | 61.75% | 62.48% | 61.89% | 61.80% | 0.4897 | 0.28 ms | 0.6 MB | 0.0 MB |
+| **Complement Naive Bayes** | **71.35%** | 71.45% | **71.49%** | **71.23%** | **0.6180** | 5.10 ms | 24.3 MB | 0.0 MB |
+| **SVM (LinearSVC)** | 70.75% | 70.81% | 70.84% | 70.57% | 0.6098 | 3.86 ms | 30.6 MB | 0.0 MB |
+| **IndoBERT (Fine-Tuned)** | 71.15% | **71.71%** | 71.22% | 70.83% | 0.6151 | 19.98 ms | 630.4 MB | 616.9 MB |
 
 ### Key Statistical & Ablation Findings
-- **McNemar's Test**: **Complement Naive Bayes** (`71.25%`) and **SVM LinearSVC** (`70.90%`) achieve statistically equivalent top accuracy ($\chi^2 = 0.2057, p = 0.6503$) while significantly outperforming **IndoBERT** ($p = 0.0104$ and $p = 0.0127$) and **Custom Lexicon** ($p < 0.0001$) at roughly **5.5x faster inference** and **26x lower RAM** than IndoBERT.
-- **Ablation Study (`EXP-ABL-001..004`)**: Removing the 15 linguistic/sarcasm signals drops Macro F1 by `-1.01%`; removing character n-grams drops `-1.37%`; removing Indonesian slang normalization (raw unigram baseline) drops **`-5.37%`** (`71.11%` down to `65.74%`).
+- **McNemar's Test**: All three ML/DL models (**Complement Naive Bayes** `71.35%`, **IndoBERT** `71.15%`, and **SVM LinearSVC** `70.75%`) clear `Kappa >= 0.60` (Substantial Agreement) and significantly outperform **Custom Lexicon** (`61.75%`, $p < 0.0001$). Crucially, **Complement Naive Bayes** and **IndoBERT** are statistically equivalent ($\chi^2 = 0.0328, p = 0.8562$), yet Complement Naive Bayes achieves this at **3.9x faster inference** and **26x lower RAM** with **zero GPU VRAM**.
+- **Ablation Study (`EXP-ABL-001..004`)**: Removing the 15 linguistic/sarcasm signals drops Macro F1 by `-1.32%`; removing character n-grams drops `-1.68%`; removing Indonesian slang normalization (raw unigram baseline) drops **`-5.68%`** (`71.42%` down to `65.74%`).
 
 ---
 
@@ -84,7 +84,7 @@ Zero-leakage evaluation trained strictly on `Dataset/dataset_general_corpus.csv`
 | `GET` | `/api/experiments/{code}` | Public | Fetch run detail including 4x4 Confusion Matrix & hyperparameters |
 | `GET` | `/api/statistical-tests` | Public | Pairwise McNemar's Test, Ablation Study, and Tuning results |
 | `GET` | `/api/sessions` | Public | Recent persisted batch analysis sessions |
-| `POST` | `/api/scrape` | Public | Extract live public comments from YouTube URL (with 3x retry) |
+| `POST` | `/api/scrape` | `analyst`, `admin` | Extract live public comments from YouTube URL (with 3x retry, max 500) |
 | `POST` | `/api/classify` | Public | Single-text inference + token-level XAI attribution |
 | `POST` | `/api/analyze` | Public | Batch multi-model inference + XAI + DB session persistence |
 | `POST` | `/api/feedback` | `analyst`, `admin` | Submit HITL label correction with Active Learning scores |

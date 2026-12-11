@@ -20,6 +20,21 @@ import numpy as np
 sys.stdout.reconfigure(encoding="utf-8")
 
 _CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_CURRENT_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+try:
+    from Lexicon.lexicon_dictionary import SLANG_MAP
+except ImportError:
+    SLANG_MAP = {}
+
+try:
+    from NaiveBayes.naive_bayes_classifier import detect_sarcasm as _detect_sarcasm
+except ImportError:
+    def _detect_sarcasm(raw_text, clean_text=""):
+        return False, None
+
 MODEL_DIR = os.path.join(_CURRENT_DIR, "indobert_general_final")
 if not os.path.exists(MODEL_DIR):
     MODEL_DIR = os.path.join(_CURRENT_DIR, "indoBERT_general")
@@ -38,17 +53,22 @@ LABEL_NAMES_ID = {
 
 
 # ============================================================
-# TEXT PREPROCESSING (konsisten dengan training notebook)
+# TEXT PREPROCESSING (konsisten dengan fresh fine-tuning)
 # ============================================================
 def preprocess_for_bert(text):
-    """Preprocessing minimal — biarkan IndoBERT tokenizer menangani sisanya."""
+    """Normalisasi noise media sosial dan slang umum sambil mempertahankan tanda baca."""
     if not isinstance(text, str):
         return ""
     text = re.sub(r"@[A-Za-z0-9_.-]+", "", text)   # Hapus mention
-    text = re.sub(r"https?://\S+", "", text)         # Hapus URL
+    text = re.sub(r"https?://\S+|www\.\S+", "", text)  # Hapus URL
     text = re.sub(r"#\w+", "", text)                 # Hapus hashtag
-    text = re.sub(r"\s+", " ", text).strip()          # Normalisasi spasi
-    return text
+    text = re.sub(r"([a-zA-Z])\1{2,}", r"\1\1", text)
+    tokens = re.findall(r"\b\w+\b|[.,?!]", text)
+    if SLANG_MAP:
+        tokens = [SLANG_MAP.get(t.lower(), t) if re.match(r"^\w+$", t) else t for t in tokens]
+    cleaned = " ".join(tokens)
+    cleaned = re.sub(r"\s+([.,?!])", r"\1", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
 # ============================================================
@@ -218,6 +238,12 @@ def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR, include_xai=Tr
 
     prob_dict = {ID2LABEL[i]: float(round(p, 4)) for i, p in enumerate(probs)}
 
+    is_sarc, sarc_reason = _detect_sarcasm(comment_text, clean)
+    if is_sarc:
+        category = "complaint"
+        confidence = max(confidence, 0.96)
+        prob_dict = {"complaint": 0.96, "praise": 0.015, "question": 0.01, "suggestion": 0.015}
+
     xai_tokens = []
     if include_xai and getattr(outputs, "attentions", None):
         attns = outputs.attentions
@@ -232,6 +258,8 @@ def predict_sentiment_indobert(comment_text, model_dir=MODEL_DIR, include_xai=Tr
         "category_label": LABEL_NAMES_ID.get(category, category),
         "confidence": confidence,
         "probabilities": prob_dict,
+        "is_sarcasm": bool(is_sarc),
+        "sarcasm_note": sarc_reason,
         "xai_tokens": xai_tokens,
     }
 
@@ -293,6 +321,11 @@ def predict_batch_indobert(texts, model_dir=MODEL_DIR, batch_size=32, include_xa
             category = ID2LABEL[best_idx]
             confidence = float(probs[j][best_idx])
             prob_dict = {ID2LABEL[k]: float(round(p, 4)) for k, p in enumerate(probs[j])}
+            is_sarc, _ = _detect_sarcasm(batch_raw[j], batch_clean[j])
+            if is_sarc:
+                category = "complaint"
+                confidence = max(confidence, 0.96)
+                prob_dict = {"complaint": 0.96, "praise": 0.015, "question": 0.01, "suggestion": 0.015}
             xai_toks = (
                 _extract_cls_attention_tokens(tokenizer, ids_cpu[j], cls_attn_batch[j])
                 if cls_attn_batch is not None
@@ -306,6 +339,7 @@ def predict_batch_indobert(texts, model_dir=MODEL_DIR, batch_size=32, include_xa
                 "category_label": LABEL_NAMES_ID.get(category, category),
                 "confidence": confidence,
                 "probabilities": prob_dict,
+                "is_sarcasm": bool(is_sarc),
                 "xai_tokens": xai_toks,
             })
 

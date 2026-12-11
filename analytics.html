@@ -487,7 +487,7 @@
                   <span class="font-fira text-[9px] text-[#5C3D2E] font-bold">PROBABILISTIK</span>
                 </div>
                 <h3 class="font-jetbrains text-[11.5px] font-extrabold text-[#2B2118] leading-tight mt-0.5">Complement Naive Bayes</h3>
-                <span class="font-jetbrains text-[9px] text-[#5C3D2E]">TF-IDF N-gram + 11 Fitur Sinyal</span>
+                <span class="font-jetbrains text-[9px] text-[#5C3D2E]">TF-IDF N-gram + 15 Fitur Sinyal</span>
               </div>
               <div class="flex flex-col gap-1 font-fira text-[10px]">
                 <div class="flex items-center justify-between">
@@ -921,10 +921,51 @@
       }
     }
 
+    function clearAnalyticsAuthSession() {
+      sessionStorage.removeItem('nlpayy_token');
+      sessionStorage.removeItem('nlpayy_role');
+      sessionStorage.removeItem('nlpayy_user');
+      sessionStorage.removeItem('nlpayy_username');
+    }
+
+    async function enforceAnalyticsAuth() {
+      const token = sessionStorage.getItem('nlpayy_token');
+      if (!token) {
+        clearAnalyticsAuthSession();
+        window.location.replace('login.html');
+        return false;
+      }
+      const apiBase = (window.location.port === '5500' || window.location.port === '3000') ? 'http://localhost:8000' : '';
+      try {
+        const res = await fetch(`${apiBase}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          clearAnalyticsAuthSession();
+          window.location.replace('login.html');
+          return false;
+        }
+        const body = await res.json();
+        if (!body.user || !body.user.role) {
+          clearAnalyticsAuthSession();
+          window.location.replace('login.html');
+          return false;
+        }
+        sessionStorage.setItem('nlpayy_role', String(body.user.role).toLowerCase());
+        sessionStorage.setItem('nlpayy_user', body.user.username || 'User');
+        return true;
+      } catch (e) {
+        console.warn('[NLPayy Analytics] Gagal memvalidasi sesi /api/auth/me:', e);
+        clearAnalyticsAuthSession();
+        window.location.replace('login.html');
+        return false;
+      }
+    }
+
     // Role & Session management (3-Role RBAC + JWT)
     function initUserRoleSession() {
-      const role = sessionStorage.getItem('nlpayy_role') || 'guest';
-      const user = sessionStorage.getItem('nlpayy_user') || 'Guest';
+      const role = sessionStorage.getItem('nlpayy_role') || '';
+      const user = sessionStorage.getItem('nlpayy_user') || 'User';
       const userBadge = document.getElementById('userRoleBadge');
       const roleText = document.getElementById('roleText');
       if (role === 'admin') {
@@ -936,10 +977,36 @@
       } else if (role === 'viewer') {
         if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#581C87] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
         if (roleText) roleText.innerText = `ROLE: VIEWER (${user.toUpperCase()})`;
-      } else {
-        if (userBadge) userBadge.className = 'flex items-center px-3 py-1.5 bg-[#5C3D2E] text-[#FFFDF9] border-2 border-[#3D261C] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C]';
-        if (roleText) roleText.innerText = 'ROLE: GUEST (PUBLIK)';
       }
+
+      const btnLogout = document.getElementById('btnLogout');
+      if (btnLogout) {
+        btnLogout.addEventListener('click', (e) => {
+          e.preventDefault();
+          clearAnalyticsAuthSession();
+          window.location.href = 'login.html';
+        });
+      }
+
+      document.querySelectorAll('a[href="admin.html"]').forEach(link => {
+        link.addEventListener('click', (e) => {
+          const currentRole = sessionStorage.getItem('nlpayy_role') || '';
+          if (currentRole !== 'admin') {
+            e.preventDefault();
+            alert("Akses Ditolak (3-Role RBAC): Panel Admin hanya dapat diakses oleh peran ADMIN.");
+          }
+        });
+      });
+
+      document.querySelectorAll('a[href="ingestion.html"]').forEach(link => {
+        link.addEventListener('click', (e) => {
+          const currentRole = sessionStorage.getItem('nlpayy_role') || '';
+          if (currentRole === 'viewer') {
+            e.preventDefault();
+            alert("Akses Dibatasi (3-Role RBAC): Peran VIEWER hanya memiliki hak baca (Read-Only) di Dashboard Analitik.");
+          }
+        });
+      });
     }
 
     // Modal Interaction (Protected by RBAC: Analyst & Admin only)
@@ -1522,7 +1589,9 @@
     }
 
     // Event Listeners on DOM Load
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      const ok = await enforceAnalyticsAuth();
+      if (!ok) return;
       initUserRoleSession();
       loadBenchmarkMetrics();
       loadAnalysisData();

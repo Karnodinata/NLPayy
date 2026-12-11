@@ -1,7 +1,7 @@
 {
   "dataset_name": "gold_standard_testset.csv",
   "dataset_test_size": 2000,
-  "evaluated_at": "2026-12-08 18:41:23",
+  "evaluated_at": "2026-12-11 16:26:05",
   "evaluation_environment": "NVIDIA GeForce RTX 2050 / Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
   "labels": [
     "complaint",
@@ -21,8 +21,8 @@
       "weighted_f1": 61.64,
       "kappa": 0.4897,
       "avg_confidence": 70.67,
-      "avg_latency_ms": 0.34,
-      "latency_ms": 0.34,
+      "avg_latency_ms": 0.28,
+      "latency_ms": 0.28,
       "ram_mb": 0.59,
       "peak_ram_mb": 156.77,
       "vram_peak_mb": 0.0,
@@ -77,62 +77,62 @@
       "model": "naive_bayes",
       "name": "Complement Naive Bayes",
       "paradigm": "Bayesian Probabilistik + Word/Char TF-IDF & 15 Sinyal",
-      "accuracy": 71.25,
-      "precision_macro": 71.34,
-      "recall_macro": 71.4,
-      "macro_f1": 71.05,
-      "weighted_f1": 70.93,
-      "kappa": 0.6167,
-      "avg_confidence": 91.59,
-      "avg_latency_ms": 6.44,
-      "latency_ms": 6.44,
+      "accuracy": 71.35,
+      "precision_macro": 71.45,
+      "recall_macro": 71.49,
+      "macro_f1": 71.23,
+      "weighted_f1": 71.11,
+      "kappa": 0.618,
+      "avg_confidence": 91.65,
+      "avg_latency_ms": 5.1,
+      "latency_ms": 5.1,
       "ram_mb": 24.27,
       "peak_ram_mb": 180.59,
       "vram_peak_mb": 0.0,
       "device": "CPU",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 60.82,
-        "praise": 72.57,
-        "question": 77.1,
-        "suggestion": 73.7
+        "complaint": 61.54,
+        "praise": 72.71,
+        "question": 77.44,
+        "suggestion": 73.23
       },
       "per_class_precision": {
-        "complaint": 65.84,
-        "praise": 77.57,
-        "question": 71.5,
-        "suggestion": 70.44
+        "complaint": 65.22,
+        "praise": 77.62,
+        "question": 72.73,
+        "suggestion": 70.23
       },
       "per_class_recall": {
-        "complaint": 56.5,
-        "praise": 68.17,
-        "question": 83.64,
-        "suggestion": 77.28
+        "complaint": 58.25,
+        "praise": 68.38,
+        "question": 82.82,
+        "suggestion": 76.5
       },
       "confusion_matrix": [
         [
-          291,
+          300,
           39,
-          109,
-          76
+          101,
+          75
         ],
         [
           72,
-          332,
-          31,
+          333,
+          30,
           52
         ],
         [
-          24,
+          27,
           16,
-          404,
-          39
+          400,
+          40
         ],
         [
-          55,
+          61,
           41,
-          21,
-          398
+          19,
+          394
         ]
       ]
     },
@@ -140,62 +140,62 @@
       "model": "svm",
       "name": "Support Vector Machine (LinearSVC)",
       "paradigm": "Margin-Based Hyperplane (L2-Balanced + Calibrated)",
-      "accuracy": 70.9,
-      "precision_macro": 70.95,
-      "recall_macro": 71.02,
-      "macro_f1": 70.56,
-      "weighted_f1": 70.44,
-      "kappa": 0.6119,
-      "avg_confidence": 90.71,
-      "avg_latency_ms": 7.01,
-      "latency_ms": 7.01,
+      "accuracy": 70.75,
+      "precision_macro": 70.81,
+      "recall_macro": 70.84,
+      "macro_f1": 70.57,
+      "weighted_f1": 70.45,
+      "kappa": 0.6098,
+      "avg_confidence": 90.74,
+      "avg_latency_ms": 3.86,
+      "latency_ms": 3.86,
       "ram_mb": 30.65,
       "peak_ram_mb": 187.23,
       "vram_peak_mb": 0.0,
       "device": "CPU",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 59.31,
-        "praise": 70.81,
-        "question": 77.84,
-        "suggestion": 74.29
+        "complaint": 60.1,
+        "praise": 70.87,
+        "question": 77.28,
+        "suggestion": 74.01
       },
       "per_class_precision": {
-        "complaint": 66.11,
-        "praise": 75.41,
-        "question": 73.93,
-        "suggestion": 68.35
+        "complaint": 64.44,
+        "praise": 75.29,
+        "question": 74.81,
+        "suggestion": 68.72
       },
       "per_class_recall": {
-        "complaint": 53.79,
-        "praise": 66.74,
-        "question": 82.19,
-        "suggestion": 81.36
+        "complaint": 56.31,
+        "praise": 66.94,
+        "question": 79.92,
+        "suggestion": 80.19
       },
       "confusion_matrix": [
         [
-          277,
-          42,
-          101,
-          95
+          290,
+          43,
+          93,
+          89
         ],
         [
           78,
-          325,
-          27,
+          326,
+          26,
           57
         ],
         [
-          27,
+          38,
           17,
-          397,
+          386,
           42
         ],
         [
-          37,
+          44,
           47,
-          12,
-          419
+          11,
+          413
         ]
       ]
     },
@@ -203,62 +203,62 @@
       "model": "indobert",
       "name": "IndoBERT Transformer (Fine-Tuned)",
       "paradigm": "Deep Contextual Self-Attention (Co-Trained SOTA)",
-      "accuracy": 68.9,
-      "precision_macro": 69.09,
-      "recall_macro": 68.94,
-      "macro_f1": 68.69,
-      "weighted_f1": 68.6,
-      "kappa": 0.585,
-      "avg_confidence": 92.62,
-      "avg_latency_ms": 35.53,
-      "latency_ms": 35.53,
+      "accuracy": 71.15,
+      "precision_macro": 71.71,
+      "recall_macro": 71.22,
+      "macro_f1": 70.83,
+      "weighted_f1": 70.72,
+      "kappa": 0.6151,
+      "avg_confidence": 94.65,
+      "avg_latency_ms": 19.98,
+      "latency_ms": 19.98,
       "ram_mb": 630.44,
       "peak_ram_mb": 1111.36,
       "vram_peak_mb": 616.93,
       "device": "NVIDIA GeForce RTX 2050",
       "test_samples": 2000,
       "per_class_f1": {
-        "complaint": 59.02,
-        "praise": 68.98,
-        "question": 73.92,
-        "suggestion": 72.84
+        "complaint": 60.66,
+        "praise": 70.47,
+        "question": 78.04,
+        "suggestion": 74.14
       },
       "per_class_precision": {
-        "complaint": 63.74,
-        "praise": 73.1,
-        "question": 73.32,
-        "suggestion": 66.19
+        "complaint": 66.82,
+        "praise": 79.23,
+        "question": 74.12,
+        "suggestion": 66.67
       },
       "per_class_recall": {
-        "complaint": 54.95,
-        "praise": 65.3,
-        "question": 74.53,
-        "suggestion": 80.97
+        "complaint": 55.53,
+        "praise": 63.45,
+        "question": 82.4,
+        "suggestion": 83.5
       },
       "confusion_matrix": [
         [
-          283,
-          42,
-          90,
-          100
+          286,
+          32,
+          96,
+          101
         ],
         [
-          88,
-          318,
-          27,
+          87,
+          309,
+          31,
+          60
+        ],
+        [
+          23,
+          8,
+          398,
           54
         ],
         [
-          41,
-          23,
-          360,
-          59
-        ],
-        [
           32,
-          52,
-          14,
-          417
+          41,
+          12,
+          430
         ]
       ]
     }
