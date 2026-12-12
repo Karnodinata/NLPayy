@@ -14,10 +14,10 @@ Rekayasa Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi Komentar Kebijak
 ### 1.1 Latar Belakang
 Kolom komentar pada video berita bertema kebijakan pemerintah dan isu politik di YouTube memuat ribuan opini publik setiap harinya. Dalam praktik pemantauan percakapan media sosial (*social listening*) di PT Ivonesia Solusi Data (Ivosights), pengelompokan komentar sebatas sentimen positif dan negatif sering kali masih terlalu umum bagi tim analis. Suatu komentar bernada kritis bisa saja berupa keluhan mendesak, usulan perbaikan kebijakan, atau pertanyaan informasi. Oleh karena itu, diperlukan klasifikasi berbasis **empat kelas intensi** (*intent*), yakni keluhan (`complaint`), pujian (`praise`), pertanyaan (`question`), dan saran (`suggestion`), lengkap dengan penanda indikasi sarkasme.
 
-Berdasarkan pra-observasi kuantitatif yang penulis lakukan terhadap **2.000 sampel komentar organik YouTube** (*unseen holdout test set*), ditemukan tiga permasalahan teknis yang terukur:
+Berdasarkan **observasi dan uji pendahuluan (*pilot test*) mandiri** yang penulis lakukan terhadap **2.000 sampel komentar organik YouTube** (*unseen holdout test set*, bukan pengujian sistem internal mitra), ditemukan tiga permasalahan teknis yang terukur:
 1. **Dominasi bahasa non-baku dan sarkasme:** Sebanyak **84,20%** (1.684 dari 2.000 komentar) memakai kata gaul atau singkatan media sosial, **18,65%** memakai tanda baca berulang atau huruf kapital ekspresif, dan **7,90%** mengandung sarkasme (kalimat berbalut pujian seperti *"mantap"* atau *"terima kasih"* yang dipakai untuk menyindir masalah). Khusus topik kebijakan dan politik, komentarnya lebih panjang (rata-rata 18,66 kata) dan didominasi kelas keluhan (**53,15%**).
 2. **Tingginya kesalahan metode kamus dasar (*baseline*):** Ketika dievaluasi pada 2.000 data uji terpisah (*zero-leakage*, 0% tumpang tindih dengan 29.225 korpus latih), pendekatan kamus kata (*Custom Lexicon*) hanya mencapai akurasi **61,75%** (tingkat kesalahan 38,25%) dan *Cohen's Kappa* **0,4897**, karena kesulitan menangkap keluhan implisit dan pujian sarkastik.
-3. ***Trade-off* antara akurasi dan efisiensi komputasi:** Model mendalam *IndoBERT* mencapai akurasi **71,15%** (*Kappa* **0,6151**, latensi **19,98 ms/teks**), tetapi memakan memori RAM **630,44 MB** dan VRAM GPU **616,93 MB**. Sebaliknya, model klasik *Complement Naive Bayes* dengan rekayasa fitur linguistik mencapai akurasi **71,35%** (*Kappa* **0,6180**, selisih statistik tidak signifikan terhadap IndoBERT pada uji *McNemar* *p* = 0,8562) hanya dengan RAM **24,27 MB**, **0 MB VRAM**, dan latensi **5,10 ms/teks**.
+3. **Efisiensi biaya infrastruktur (*trade-off* akurasi vs RAM/VRAM skala tinggi):** Pada skala pemrosesan enterprise, pemakaian GPU ber-VRAM berdampak langsung pada biaya server cloud. Hasil uji awal memperlihatkan *IndoBERT* membutuhkan RAM **630,44 MB**, VRAM **616,93 MB**, dan latensi **19,98 ms/teks** (akurasi **71,15%**), sedangkan *Complement Naive Bayes* menyamai ketepatannya secara statistik (**71,35%**, *McNemar p* = 0,8562) hanya dengan RAM **24,27 MB**, **0 MB VRAM**, dan latensi **5,10 ms/teks**.
 
 Untuk menjawab masalah tersebut sekaligus memenuhi standar rekayasa perangkat lunak D4 TRPL, dikembangkan sistem aplikasi web **NLPayy** mengikuti metodologi **SDLC *Prototyping*** yang memadukan **CRISP-DM** sebagai sub-proses pengolahan data teks, pelatihan empat algoritma NLP (*Custom Lexicon*, *Complement Naive Bayes*, *LinearSVC*, *IndoBERT*), penjelas kata pemicu **Explainable AI (XAI)**, koreksi manusia **Human-in-the-Loop (HITL)** berbasis *Active Learning*, serta pencatatan **Experiment Registry** di basis data PostgreSQL.
 
@@ -26,10 +26,10 @@ Untuk menjawab masalah tersebut sekaligus memenuhi standar rekayasa perangkat lu
 2. Bagaimana hasil perbandingan performa klasifikasi, sumbangan tiap komponen fitur (*Ablation Study*), dan uji signifikansi statistik (*McNemar's Test*) antara *Custom Lexicon*, *Complement Naive Bayes*, *SVM*, dan *IndoBERT* dalam sub-proses **CRISP-DM**?
 3. Bagaimana perbandingan biaya komputasi (latensi inferensi, RAM/VRAM, ketahanan beban API) keempat algoritma serta tingkat keberterimaan aplikasinya menurut perwakilan mitra PT Ivonesia Solusi Data?
 
-### 1.3 Batasan Masalah
-1. Korpus penelitian bersumber dari data komentar YouTube berbahasa Indonesia bertema kebijakan pemerintah, politik, dan lintas domain pendukung yang disterilkan menjadi **29.225 komentar latih** dan **2.000 komentar uji murni** (*zero-leakage*, 0% tumpang tindih), disertai validasi sampel bersama tim mitra.
-2. Klasifikasi difokuskan pada empat kelas intensi (`complaint`, `praise`, `question`, `suggestion`), penanda indikasi sarkasme, atribusi XAI tingkat kata, serta alur koreksi manual **Human-in-the-Loop (HITL)** berbasis *Active Learning* untuk memverifikasi komentar berketidakpastian tinggi.
-3. Empat paradigma yang dibandingkan (*Custom Lexicon*, *Complement Naive Bayes*, *LinearSVC*, dan *IndoBERT-base-p1*) disajikan melalui REST API **FastAPI**, basis data **PostgreSQL (Supabase)** dengan *fallback* **SQLite lokal**, serta otorisasi **RBAC 3 peran** (`Admin`, `Analyst`, `Viewer`).
+### 1.3 Batasan Masalah (Ruang Lingkup & Hal di Luar Cakupan)
+1. **Platform & Bahasa:** Korpus penelitian terbatas pada komentar teks YouTube berbahasa Indonesia (**29.225 komentar latih** dan **2.000 komentar uji murni** *zero-leakage*, 0% tumpang tindih); penelitian **tidak** mengambil data dari X/TikTok/Instagram serta **tidak** memproses audio, video, gambar, maupun bahasa asing.
+2. **Algoritma & Kelas:** Klasifikasi dibatasi pada empat algoritma (*Custom Lexicon*, *Complement Naive Bayes*, *LinearSVC*, *IndoBERT-base-p1*) untuk empat kelas intensi (`complaint`, `praise`, `question`, `suggestion`), penanda sarkasme, atribusi XAI tingkat kata, dan alur koreksi manual **Human-in-the-Loop (HITL)** berbasis *Active Learning*; penelitian **tidak** melatih LLM miliaran parameter dan **tidak** melakukan *aspect-based sentiment*.
+3. **Integrasi & Retraining:** Sistem dibangun sebagai prototipe web mandiri (FastAPI, PostgreSQL Supabase + cadangan SQLite, 3-Role RBAC); **tidak** diintegrasikan langsung ke basis data/API produksi internal PT Ivonesia Solusi Data, dan *retraining* otomatis dari panel Admin dibatasi pada model klasik NB & SVM (**tidak** melakukan *re-fine-tuning* IndoBERT langsung dari web).
 
 ### 1.4 Tujuan Penelitian
 1. Membangun aplikasi web komparasi NLP utuh dengan **SDLC *Prototyping*** (autentikasi JWT 3 peran, basis data relasional 6 tabel, XAI tingkat token, antrean HITL, Experiment Registry, serta ekspor PDF, CSV, dan Excel).
@@ -37,8 +37,8 @@ Untuk menjawab masalah tersebut sekaligus memenuhi standar rekayasa perangkat lu
 3. Memvalidasi kelayakan perangkat lunak secara komprehensif melalui pengujian 5 lapis hingga uji penerimaan dan kemudahan pakai (UAT dan *System Usability Scale*) bersama tim PT Ivonesia Solusi Data.
 
 ### 1.5 Manfaat Penelitian
-- **Bagi Mitra (PT Ivonesia Solusi Data):** Memberikan bukti empiris perbandingan akurasi versus biaya komputasi empat pendekatan NLP, serta prototipe alur transparansi XAI dan kurasi berjenjang HITL untuk riset analisis opini publik.
-- **Bagi Akademik:** Menjadi acuan rekayasa sistem cerdas berbasis **SDLC *Prototyping*** terintegrasi **CRISP-DM** yang menjaga evaluasi *zero-leakage*, uji ablasi, dan pembuktian statistik non-parametrik.
+- **Bagi Mitra (PT Ivonesia Solusi Data):** Menjadi bahan referensi riset dan kajian pembanding (*R&D benchmark*) terkait efisiensi biaya infrastruktur model AI (akurasi versus latensi, RAM, dan VRAM), serta contoh alur transparansi XAI dan kurasi berjenjang HITL untuk riset analisis opini publik.
+- **Bagi Akademik:** Menjadi acuan rekayasa sistem cerdas berbasis **Prototyping Model (SDLC)** terintegrasi **CRISP-DM** yang menjaga evaluasi *zero-leakage*, uji ablasi, dan pembuktian statistik non-parametrik.
 
 ---
 
@@ -105,8 +105,8 @@ flowchart TB
 
 | Kebutuhan Komputasi | Lingkungan & Perangkat Keras | Konfigurasi & Tujuan |
 | :--- | :--- | :--- |
-| **Pelatihan & *Fine-Tuning* Model AI** | Intel Core i7-12650H (10C/16T), RAM 16 GB, **GPU NVIDIA GeForce RTX 2050 (4 GB VRAM, CUDA 12.1)** + Google Colab Tesla T4 (opsional) | *Fine-tuning* `indobenchmark/indobert-base-p1` selama **3 epoch** (*FP16 mixed precision*, `batch_size=32`, `lr=2.5e-5`, *class weights* `[1.18, 1.0, 0.94, 0.94]`, *label smoothing* 0,05) serta pelatihan TF-IDF + Complement NB / LinearSVC pada 29.225 korpus. |
-| **Uji Inferensi, Profiling & Beban Lokal** | Mesin uji lokal Windows 11, Python 3.11, i7-12650H, RAM 16 GB — dipisah antara **mode GPU RTX 2050** (IndoBERT) dan **mode CPU / Container Docker** (model klasik) | Pengukuran objektif latensi (*ms/komentar*), delta RAM/VRAM, uji otomatis Pytest + Coverage, dan uji konkurensi Locust (20 pengguna bersamaan). |
+| **Pelatihan & *Fine-Tuning* Model IndoBERT** | **Cloud GPU Google Colab (NVIDIA Tesla T4, 15 GB VRAM, 12 GB RAM)** | *Fine-tuning* `indobenchmark/indobert-base-p1` (*FP16 mixed precision*, *class-weighted CrossEntropyLoss*, *label smoothing* 0,05) pada lingkungan cloud GPU khusus pelatihan model *deep learning* agar terpisah dari pengujian lokal. |
+| **Uji Inferensi, Profiling & Beban Lokal** | **Laptop Pengembang lokal** (Windows 11, Python 3.11, Intel Core i7-12650H 10C/16T, RAM 16 GB) — dipisah antara **mode GPU RTX 2050 (4 GB VRAM)** untuk IndoBERT dan **mode CPU / Container Docker** untuk model klasik | Pengukuran objektif latensi (*ms/komentar*), delta RAM/VRAM, uji otomatis Pytest + Coverage, dan uji konkurensi Locust (20 pengguna bersamaan). |
 
 ### 3.5 Rencana Pengujian 5 Lapis Terukur
 
