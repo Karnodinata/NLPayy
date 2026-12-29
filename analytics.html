@@ -301,6 +301,29 @@
             Penyelarasan leksikon multi-paradigma: Komparasi performa algoritma heuristik, inferensi probabilistik Naive Bayes, Support Vector Machine, dan representasi kontekstual IndoBERT SOTA.
           </p>
         </div>
+
+        <!-- Multi-Content Session History Bar & Live Background Job Status Pill -->
+        <div class="pt-2.5 border-t border-[#3D261C]/20 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <label for="session-history-select" class="font-jetbrains text-[10.5px] font-extrabold text-[#2B2118] flex items-center gap-1 shrink-0">
+              <span class="material-symbols-outlined text-[15px] text-[#204e2b]">history</span>
+              RIWAYAT SESI ANALISIS:
+            </label>
+            <select id="session-history-select" onchange="onSessionHistorySelectChange(this.value)"
+              class="flex-1 min-w-[230px] max-w-xl px-2.5 py-1.5 bg-[#FFFDF9] border-2 border-[#3D261C] font-fira text-[11px] font-bold text-[#2B2118] shadow-[2px_2px_0px_#3D261C] focus:outline-none cursor-pointer">
+              <option value="">Memuat riwayat sesi dari basis data...</option>
+            </select>
+            <button type="button" onclick="refreshSessionHistoryManual()" title="Segarkan daftar riwayat sesi analisis"
+              class="pixel-btn-secondary px-2.5 py-1.5 font-jetbrains text-[10px] font-bold flex items-center gap-1 shrink-0">
+              <span class="material-symbols-outlined text-[14px]">sync</span> SEGARKAN
+            </button>
+          </div>
+          <button id="bg-job-status-pill" type="button"
+            class="hidden px-3 py-1.5 bg-[#FEF3C7] text-[#7C2D12] border-2 border-[#8C5835] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C] items-center gap-1.5 cursor-pointer shrink-0 transition-colors">
+            <span id="bg-job-pill-icon" class="material-symbols-outlined text-[15px] animate-spin">sync</span>
+            <span id="bg-job-pill-text">PROSES LATAR BELAKANG BERJALAN...</span>
+          </button>
+        </div>
       </div>
 
       <!-- 4 KPI Metrics Cards -->
@@ -1314,9 +1337,17 @@
       const sel = document.getElementById('model-switcher-select');
       if (!wrap || !sel || !items || items.length === 0) return;
       const preds = items[0].predictions;
-      if (!preds || typeof preds !== 'object') return;
+      if (!preds || typeof preds !== 'object') {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+        return;
+      }
       const keys = Object.keys(preds);
-      if (keys.length <= 1) return;
+      if (keys.length <= 1) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+        return;
+      }
 
       const labelMap = {
         indobert: 'IndoBERT (Fine-Tuned)',
@@ -1447,28 +1478,404 @@
       }
     }
 
-    // Load Data
-    async function loadAnalysisData() {
-      let data = null;
-      try {
-        const stored = sessionStorage.getItem('nlpayy_analysis_results');
-        if (stored) data = JSON.parse(stored);
-      } catch (e) {}
+    let currentActiveSessionUid = sessionStorage.getItem('nlpayy_session_uid') || '';
+    let _analyticsJobPollTimer = null;
 
-      // Fallback: Fetch sample analysis data
-      if (!data || data.length === 0) {
-        try {
-          const res = await fetch('Dataset/sample_analysis_data.json');
-          if (res.ok) data = await res.json();
-        } catch (err) {}
+    function getAnalyticsApiBase() {
+      return (window.location.port === '5500' || window.location.port === '3000') ? 'http://localhost:8000' : '';
+    }
+
+    function getAnalyticsAuthHeaders() {
+      const headers = {};
+      const token = sessionStorage.getItem('nlpayy_token') || '';
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      return headers;
+    }
+
+    function extractYoutubeIdFromRef(ref) {
+      const s = String(ref || '');
+      const m = s.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+
+    function formatSessionOptionLabel(sess) {
+      const srcType = String(sess.source_type || '');
+      const srcRef = String(sess.source_ref || '');
+      const total = Number(sess.total_analyzed || 0).toLocaleString('id-ID');
+      const ts = sess.created_at || '';
+      let prefix = '[CSV]';
+      if (srcType.startsWith('youtube')) {
+        const vid = extractYoutubeIdFromRef(srcRef);
+        prefix = vid ? `[YouTube • ${vid}]` : '[YouTube]';
+      }
+      const modelsCount = Array.isArray(sess.models_used) ? sess.models_used.length : 1;
+      return `${prefix} ${total} komentar (${modelsCount} model) • ${ts} • ${sess.session_uid}`;
+    }
+
+    function updateSourceBadgeFromSession(sess) {
+      const badge = document.getElementById('live-source-badge');
+      if (!badge || !sess) return;
+      const srcType = String(sess.source_type || '');
+      const vid = extractYoutubeIdFromRef(sess.source_ref || '');
+      const modelsCount = Array.isArray(sess.models_used) ? sess.models_used.length : 1;
+      const sourceLabel = srcType.startsWith('youtube')
+        ? (vid ? `YOUTUBE [${vid}]` : 'YOUTUBE LIVE')
+        : 'BATCH CSV';
+      badge.textContent = `SESI ${sess.session_uid} • ${sourceLabel} • ${modelsCount} MODEL`;
+    }
+
+    function normalizeDbPredictionRow(p, activeModelKey) {
+      const preds = (p && typeof p.predictions === 'object' && p.predictions !== null) ? p.predictions : {};
+      const modelKeys = Object.keys(preds);
+      const effectiveKey = (activeModelKey && preds[activeModelKey]) ? activeModelKey : (modelKeys[0] || activeModelKey || 'indobert');
+      const chosen = preds[effectiveKey] || null;
+
+      let xaiByModel = {};
+      let activeXaiTokens = [];
+      if (Array.isArray(p?.xai_tokens)) {
+        activeXaiTokens = p.xai_tokens;
+      } else if (p?.xai_tokens && typeof p.xai_tokens === 'object') {
+        xaiByModel = p.xai_tokens;
+        if (Array.isArray(xaiByModel[effectiveKey])) {
+          activeXaiTokens = xaiByModel[effectiveKey];
+        }
+      }
+      if (activeXaiTokens.length === 0 && chosen && Array.isArray(chosen.xai_tokens)) {
+        activeXaiTokens = chosen.xai_tokens;
       }
 
-      if (data && data.length > 0) {
-        allCommentsData = data;
+      return {
+        id: p.comment_code || `#${String(p.id || 0).padStart(4, '0')}`,
+        prediction_id: p.id,
+        username: p.username || '@anon',
+        raw_text: p.raw_text || '',
+        category: (chosen && chosen.category) ? chosen.category : (p.consensus_intent || 'complaint'),
+        confidence: (chosen && typeof chosen.confidence === 'number') ? chosen.confidence : 0.85,
+        model: (chosen && chosen.model) ? chosen.model : effectiveKey,
+        evidence: (chosen && chosen.evidence) ? chosen.evidence : '',
+        is_sarcasm: chosen ? Boolean(chosen.is_sarcasm) : Boolean(p.is_sarcasm),
+        uncertainty_score: Number(p.uncertainty_score || 0),
+        disagreement_score: Number(p.disagreement_score || 0),
+        predictions: preds,
+        xai_by_model: xaiByModel,
+        xai_tokens: activeXaiTokens
+      };
+    }
+
+    async function loadSessionHistoryList(selectedUid) {
+      const sel = document.getElementById('session-history-select');
+      try {
+        const res = await fetch(`${getAnalyticsApiBase()}/api/sessions?limit=30`, {
+          headers: getAnalyticsAuthHeaders()
+        });
+        if (!res.ok) return [];
+        const body = await res.json();
+        const sessions = Array.isArray(body.sessions) ? body.sessions : [];
+
+        if (sel) {
+          sel.innerHTML = '';
+          if (sessions.length === 0) {
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = 'Belum ada riwayat sesi analisis di basis data';
+            sel.appendChild(emptyOpt);
+          } else {
+            sessions.forEach(sess => {
+              const opt = document.createElement('option');
+              opt.value = sess.session_uid;
+              opt.textContent = formatSessionOptionLabel(sess);
+              if (selectedUid && sess.session_uid === selectedUid) {
+                opt.selected = true;
+              }
+              sel.appendChild(opt);
+            });
+          }
+        }
+        return sessions;
+      } catch (err) {
+        console.warn('[NLPayy Analytics] Gagal memuat daftar /api/sessions:', err);
+        return [];
+      }
+    }
+
+    async function loadSessionByUid(sessionUid, updateUrl = true) {
+      if (!sessionUid) return false;
+      try {
+        const res = await fetch(`${getAnalyticsApiBase()}/api/sessions/${encodeURIComponent(sessionUid)}`, {
+          headers: getAnalyticsAuthHeaders()
+        });
+        if (!res.ok) return false;
+        const body = await res.json();
+        const sess = body?.session;
+        const rawPreds = Array.isArray(body?.predictions) ? body.predictions : [];
+        if (!sess || rawPreds.length === 0) return false;
+
+        const activeModel = sess.active_model || (Array.isArray(sess.models_used) && sess.models_used[0]) || 'indobert';
+        const normalized = rawPreds.map(p => normalizeDbPredictionRow(p, activeModel));
+
+        currentActiveSessionUid = sess.session_uid;
+        sessionStorage.setItem('nlpayy_session_uid', sess.session_uid);
+        sessionStorage.setItem('nlpayy_active_model', activeModel);
+        sessionStorage.setItem('nlpayy_models_used', JSON.stringify(sess.models_used || [activeModel]));
+        try {
+          sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(normalized));
+        } catch (_quotaErr) {
+          sessionStorage.removeItem('nlpayy_analysis_results');
+        }
+
+        if (updateUrl && window.history && window.history.replaceState) {
+          const url = new URL(window.location.href);
+          url.searchParams.set('session', sess.session_uid);
+          window.history.replaceState({}, '', url.toString());
+        }
+
+        allCommentsData = normalized;
+        updateSourceBadgeFromSession(sess);
         initModelSwitcher(allCommentsData);
         updateKpiMetrics(allCommentsData);
         applyTableFilters();
+
+        const sel = document.getElementById('session-history-select');
+        if (sel && sel.value !== sess.session_uid) {
+          sel.value = sess.session_uid;
+        }
+        return true;
+      } catch (err) {
+        console.warn('[NLPayy Analytics] Gagal memuat sesi', sessionUid, err);
+        return false;
+      }
+    }
+
+    async function onSessionHistorySelectChange(uid) {
+      if (!uid || uid === currentActiveSessionUid) return;
+      const ok = await loadSessionByUid(uid, true);
+      if (ok) {
+        showToast(`Berhasil beralih ke sesi ${uid} (${allCommentsData.length} komentar).`);
       } else {
+        showToast(`Gagal memuat sesi ${uid}.`);
+      }
+    }
+
+    async function refreshSessionHistoryManual() {
+      const sessions = await loadSessionHistoryList(currentActiveSessionUid);
+      showToast(`Daftar riwayat disegarkan (${sessions.length} sesi tersimpan).`);
+    }
+
+    function setAnalyticsJobPill(mode, text, onClickFn) {
+      const pill = document.getElementById('bg-job-status-pill');
+      const iconEl = document.getElementById('bg-job-pill-icon');
+      const textEl = document.getElementById('bg-job-pill-text');
+      if (!pill) return;
+
+      if (mode === 'hidden') {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        pill.onclick = null;
+        return;
+      }
+
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      if (textEl) textEl.textContent = text;
+      pill.onclick = onClickFn || null;
+
+      if (mode === 'running') {
+        pill.className = 'flex px-3 py-1.5 bg-[#FEF3C7] text-[#7C2D12] border-2 border-[#8C5835] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C] items-center gap-1.5 cursor-pointer shrink-0 transition-colors';
+        if (iconEl) {
+          iconEl.textContent = 'sync';
+          iconEl.className = 'material-symbols-outlined text-[15px] animate-spin';
+        }
+      } else if (mode === 'completed') {
+        pill.className = 'flex px-3 py-1.5 bg-[#204e2b] text-[#FFFDF9] border-2 border-[#1C3918] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#1C3918] items-center gap-1.5 cursor-pointer shrink-0 transition-colors';
+        if (iconEl) {
+          iconEl.textContent = 'check_circle';
+          iconEl.className = 'material-symbols-outlined text-[15px]';
+        }
+      } else {
+        pill.className = 'flex px-3 py-1.5 bg-[#FEE2E2] text-[#93000a] border-2 border-[#ba1a1a] font-jetbrains text-[10.5px] font-extrabold shadow-[2px_2px_0px_#3D261C] items-center gap-1.5 cursor-pointer shrink-0 transition-colors';
+        if (iconEl) {
+          iconEl.textContent = 'error';
+          iconEl.className = 'material-symbols-outlined text-[15px]';
+        }
+      }
+    }
+
+    async function pollBackgroundJobsInAnalytics() {
+      if (_analyticsJobPollTimer) {
+        clearTimeout(_analyticsJobPollTimer);
+        _analyticsJobPollTimer = null;
+      }
+
+      let trackedAnalyze = null;
+      let trackedScrape = null;
+      try {
+        const rawA = sessionStorage.getItem('nlpayy_active_analyze_job');
+        if (rawA) trackedAnalyze = JSON.parse(rawA);
+      } catch (_e) {}
+      try {
+        const rawS = sessionStorage.getItem('nlpayy_active_scrape_job');
+        if (rawS) trackedScrape = JSON.parse(rawS);
+      } catch (_e) {}
+
+      // Jika ada job analyze aktif yang sedang dipantau
+      if (trackedAnalyze && trackedAnalyze.job_id) {
+        try {
+          const res = await fetch(`${getAnalyticsApiBase()}/api/jobs/${encodeURIComponent(trackedAnalyze.job_id)}?include_result=false`, {
+            headers: getAnalyticsAuthHeaders()
+          });
+          if (res.status === 404) {
+            sessionStorage.removeItem('nlpayy_active_analyze_job');
+            setAnalyticsJobPill('hidden');
+          } else if (res.ok) {
+            const body = await res.json();
+            const job = body?.job;
+            if (job && job.status === 'running') {
+              setAnalyticsJobPill(
+                'running',
+                `ANALISIS BACKGROUND BERJALAN (${job.job_id})...`,
+                () => { window.location.href = 'ingestion.html'; }
+              );
+              _analyticsJobPollTimer = setTimeout(pollBackgroundJobsInAnalytics, 1800);
+              return;
+            } else if (job && job.status === 'completed') {
+              sessionStorage.removeItem('nlpayy_active_analyze_job');
+              const newUid = job.meta?.session_uid || '';
+              await loadSessionHistoryList(currentActiveSessionUid);
+              setAnalyticsJobPill(
+                'completed',
+                `ANALISIS BARU SELESAI (${newUid || 'BARU'}) — KLIK UNTUK MUAT`,
+                async () => {
+                  if (newUid) {
+                    const loaded = await loadSessionByUid(newUid, true);
+                    if (loaded) {
+                      setAnalyticsJobPill('hidden');
+                      showToast(`Sesi baru ${newUid} berhasil dimuat! Sesi sebelumnya tetap tersimpan di Riwayat.`);
+                    }
+                  } else {
+                    window.location.reload();
+                  }
+                }
+              );
+              return;
+            } else if (job && job.status === 'failed') {
+              sessionStorage.removeItem('nlpayy_active_analyze_job');
+              setAnalyticsJobPill(
+                'failed',
+                'ANALISIS BACKGROUND GAGAL — CEK INGESTI',
+                () => { window.location.href = 'ingestion.html'; }
+              );
+              return;
+            }
+          }
+        } catch (_e) {
+          _analyticsJobPollTimer = setTimeout(pollBackgroundJobsInAnalytics, 3000);
+          return;
+        }
+      }
+
+      // Jika ada job scrape aktif yang sedang dipantau
+      if (trackedScrape && trackedScrape.job_id) {
+        try {
+          const res = await fetch(`${getAnalyticsApiBase()}/api/jobs/${encodeURIComponent(trackedScrape.job_id)}?include_result=false`, {
+            headers: getAnalyticsAuthHeaders()
+          });
+          if (res.status === 404) {
+            sessionStorage.removeItem('nlpayy_active_scrape_job');
+            setAnalyticsJobPill('hidden');
+          } else if (res.ok) {
+            const body = await res.json();
+            const job = body?.job;
+            if (job && job.status === 'running') {
+              setAnalyticsJobPill(
+                'running',
+                `SCRAPE YOUTUBE BERJALAN (${job.job_id})...`,
+                () => { window.location.href = 'ingestion.html'; }
+              );
+              _analyticsJobPollTimer = setTimeout(pollBackgroundJobsInAnalytics, 1800);
+              return;
+            } else if (job && job.status === 'completed') {
+              sessionStorage.removeItem('nlpayy_active_scrape_job');
+              sessionStorage.setItem('nlpayy_last_scrape_job_id', job.job_id);
+              const total = Number(job.meta?.total_extracted || 0);
+              setAnalyticsJobPill(
+                'completed',
+                `SCRAPE SELESAI (${total} KOMENTAR) — LANJUT KE INGESTI`,
+                () => { window.location.href = 'ingestion.html'; }
+              );
+              return;
+            } else if (job && job.status === 'failed') {
+              sessionStorage.removeItem('nlpayy_active_scrape_job');
+              setAnalyticsJobPill(
+                'failed',
+                'SCRAPE YOUTUBE GAGAL — CEK INGESTI',
+                () => { window.location.href = 'ingestion.html'; }
+              );
+              return;
+            }
+          }
+        } catch (_e) {
+          _analyticsJobPollTimer = setTimeout(pollBackgroundJobsInAnalytics, 3000);
+          return;
+        }
+      }
+
+      // Cek sekilas apakah ada job lain di server yang masih running (misal dari tab lain)
+      try {
+        const res = await fetch(`${getAnalyticsApiBase()}/api/jobs?limit=5`, {
+          headers: getAnalyticsAuthHeaders()
+        });
+        if (res.ok) {
+          const body = await res.json();
+          const running = (body.jobs || []).find(j => j.status === 'running');
+          if (running) {
+            const label = running.job_type === 'analyze' ? 'ANALISIS BACKGROUND' : 'SCRAPE YOUTUBE';
+            setAnalyticsJobPill(
+              'running',
+              `${label} BERJALAN (${running.job_id})...`,
+              () => { window.location.href = 'ingestion.html'; }
+            );
+            _analyticsJobPollTimer = setTimeout(pollBackgroundJobsInAnalytics, 2500);
+          }
+        }
+      } catch (_e) {}
+    }
+
+    // Load Data (Prioritas: ?session=<uid> -> sessionStorage -> Sesi terbaru di DB)
+    async function loadAnalysisData() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlSessionUid = (urlParams.get('session') || '').trim();
+
+      let loaded = false;
+      if (urlSessionUid) {
+        loaded = await loadSessionByUid(urlSessionUid, false);
+      }
+
+      if (!loaded) {
+        let data = null;
+        try {
+          const stored = sessionStorage.getItem('nlpayy_analysis_results');
+          if (stored) data = JSON.parse(stored);
+        } catch (e) {}
+
+        if (data && data.length > 0) {
+          allCommentsData = data;
+          initModelSwitcher(allCommentsData);
+          updateKpiMetrics(allCommentsData);
+          applyTableFilters();
+          loaded = true;
+        }
+      }
+
+      const sessions = await loadSessionHistoryList(currentActiveSessionUid);
+
+      if (!loaded && sessions.length > 0) {
+        loaded = await loadSessionByUid(sessions[0].session_uid, true);
+      } else if (loaded && currentActiveSessionUid) {
+        const matched = sessions.find(s => s.session_uid === currentActiveSessionUid);
+        if (matched) updateSourceBadgeFromSession(matched);
+      }
+
+      if (!loaded) {
         const tbody = document.getElementById('comments-table-body');
         if (tbody) {
           tbody.innerHTML = `
@@ -1594,7 +2001,8 @@
       if (!ok) return;
       initUserRoleSession();
       loadBenchmarkMetrics();
-      loadAnalysisData();
+      await loadAnalysisData();
+      pollBackgroundJobsInAnalytics();
 
       // Search input
       const searchInput = document.getElementById('table-search-input');
@@ -1730,5 +2138,6 @@
       }
     }
   </script>
+  <script src="click-fx.js?v=3" defer></script>
 </body>
 </html>

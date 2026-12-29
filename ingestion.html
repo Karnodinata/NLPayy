@@ -530,18 +530,25 @@
                         </div>
                         <!-- Data Preview Box (Balanced Height Alignment) -->
                         <div class="pixel-card-sub p-3 flex flex-col gap-2 mt-auto">
-                            <div class="flex items-center justify-between border-b border-[#3D261C]/40 pb-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#3D261C]/40 pb-1.5">
                                 <span
                                     class="font-jetbrains text-[11px] text-[#204e2b] font-extrabold flex items-center gap-1.5">
                                     <span class="material-symbols-outlined text-[15px]">dataset</span> DATA PREVIEW
-                                    (KORPUS TERMUAT: 4 SAMPEL)
+                                    <span id="preview-count-label">(KORPUS TERMUAT: 4 SAMPEL)</span>
                                 </span>
-                                <span
-                                    class="font-fira text-[9px] bg-[#FFFDF9] px-2 py-0.5 border border-[#3D261C] text-[#5C3D2E] font-bold">UTF-8
-                                    VERIFIED</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="btn-reset-ingestion" onclick="resetIngestionWorkspace()"
+                                        title="Bersihkan URL & preview untuk memulai konten YouTube atau CSV baru"
+                                        class="px-2 py-0.5 bg-[#FFFDF9] hover:bg-[#ffdad6] border border-[#3D261C] font-jetbrains text-[9px] font-bold text-[#3D261C] flex items-center gap-1 cursor-pointer transition-colors shadow-[1px_1px_0px_#3D261C]">
+                                        <span class="material-symbols-outlined text-[12px]">restart_alt</span> RESET / KONTEN BARU
+                                    </button>
+                                    <span
+                                        class="font-fira text-[9px] bg-[#FFFDF9] px-2 py-0.5 border border-[#3D261C] text-[#5C3D2E] font-bold">UTF-8
+                                        VERIFIED</span>
+                                </div>
                             </div>
                             <!-- Preview items list -->
-                            <div class="flex flex-col gap-2 max-h-[175px] overflow-y-auto pr-1">
+                            <div id="preview-items-list" class="flex flex-col gap-2 max-h-[175px] overflow-y-auto pr-1">
                                 <!-- Row 1 -->
                                 <div
                                     class="pixel-inner-box p-2 text-left flex flex-col gap-1 shadow-[1.5px_1.5px_0px_#3D261C]">
@@ -938,6 +945,18 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Live Background Job Banner (Anti-Lost-Progress) -->
+                    <div id="bg-job-banner"
+                        class="hidden p-3 bg-[#FFFDF9] border-2 border-[#3D261C] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-[3px_3px_0px_#3D261C]">
+                        <div class="flex items-center gap-2.5">
+                            <span id="bg-job-icon" class="material-symbols-outlined text-[20px] text-[#8C5835] animate-spin">sync</span>
+                            <div class="flex flex-col">
+                                <span id="bg-job-title" class="font-jetbrains text-[11px] font-extrabold text-[#2B2118]">PROSES BERJALAN DI LATAR BELAKANG</span>
+                                <span id="bg-job-detail" class="font-fira text-[10px] text-[#5C3D2E]">Aman berpindah ke Dashboard Analitik tanpa kehilangan progres.</span>
+                            </div>
+                        </div>
+                        <div id="bg-job-action" class="flex items-center gap-2 shrink-0"></div>
+                    </div>
                     <!-- Bottom Action CTA Banner -->
                     <div
                         class="mt-1 p-3.5 bg-[#DDD0B8] border-2 border-[#3D261C] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[3px_3px_0px_#3D261C]">
@@ -1128,11 +1147,253 @@
         };
 
 
+        let _scrapePollTimer = null;
+        let _analyzePollTimer = null;
+        let _defaultPreviewHTML = null;
+
+        function getIngestionApiBase() {
+            return (window.location.port === '5500' || window.location.port === '3000') ? 'http://localhost:8000' : '';
+        }
+
+        function getIngestionAuthHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            const jwtToken = sessionStorage.getItem('nlpayy_token') || '';
+            if (jwtToken) headers['Authorization'] = `Bearer ${jwtToken}`;
+            return headers;
+        }
+
+        function extractApiErrorMessage(data, fallback) {
+            if (!data || typeof data !== 'object') return fallback;
+            if (typeof data.message === 'string' && data.message) return data.message;
+            if (typeof data.detail === 'string' && data.detail) return data.detail;
+            if (Array.isArray(data.detail)) {
+                return data.detail.map(e => (e && e.msg) ? e.msg : JSON.stringify(e)).join('; ');
+            }
+            if (data.detail && typeof data.detail === 'object') {
+                return data.detail.message || JSON.stringify(data.detail);
+            }
+            return fallback;
+        }
+
+        function setBgJobBanner(mode, title, detail, actionHtml) {
+            const banner = document.getElementById('bg-job-banner');
+            const iconEl = document.getElementById('bg-job-icon');
+            const titleEl = document.getElementById('bg-job-title');
+            const detailEl = document.getElementById('bg-job-detail');
+            const actionEl = document.getElementById('bg-job-action');
+            if (!banner) return;
+
+            if (mode === 'hidden') {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = title || '';
+            if (detailEl) detailEl.textContent = detail || '';
+            if (actionEl) actionEl.innerHTML = actionHtml || '';
+
+            if (mode === 'running') {
+                banner.style.backgroundColor = '#FEF3C7';
+                banner.style.borderColor = '#8C5835';
+                if (iconEl) {
+                    iconEl.textContent = 'sync';
+                    iconEl.className = 'material-symbols-outlined text-[20px] text-[#8C5835] animate-spin';
+                }
+            } else if (mode === 'success') {
+                banner.style.backgroundColor = '#ECFDF5';
+                banner.style.borderColor = '#204e2b';
+                if (iconEl) {
+                    iconEl.textContent = 'check_circle';
+                    iconEl.className = 'material-symbols-outlined text-[20px] text-[#204e2b]';
+                }
+            } else {
+                banner.style.backgroundColor = '#FEE2E2';
+                banner.style.borderColor = '#ba1a1a';
+                if (iconEl) {
+                    iconEl.textContent = 'error';
+                    iconEl.className = 'material-symbols-outlined text-[20px] text-[#ba1a1a]';
+                }
+            }
+        }
+
+        function persistAnalysisToSessionStorage(json, selectedModels) {
+            const analysisData = json?.results || [];
+            if (json?.session_uid) sessionStorage.setItem('nlpayy_session_uid', json.session_uid);
+            sessionStorage.setItem('nlpayy_models_used', JSON.stringify(json?.models_used || selectedModels || ['indobert']));
+            sessionStorage.setItem(
+                'nlpayy_active_model',
+                json?.active_model || (Array.isArray(selectedModels) && selectedModels.includes('indobert') ? 'indobert' : (selectedModels?.[0] || 'indobert'))
+            );
+            if (json?.scrape_meta) {
+                sessionStorage.setItem('nlpayy_scrape_meta', JSON.stringify(json.scrape_meta));
+            } else {
+                sessionStorage.removeItem('nlpayy_scrape_meta');
+            }
+
+            if (analysisData.length > 0) {
+                try {
+                    sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(analysisData));
+                } catch (quotaErr) {
+                    const compactData = analysisData.map(it => {
+                        const compactPreds = {};
+                        if (it.predictions) {
+                            Object.keys(it.predictions).forEach(k => {
+                                const p = it.predictions[k];
+                                compactPreds[k] = {
+                                    model: p.model,
+                                    category: p.category,
+                                    confidence: p.confidence,
+                                    evidence: p.evidence || '',
+                                    is_sarcasm: Boolean(p.is_sarcasm),
+                                    xai_tokens: Array.isArray(p.xai_tokens) ? p.xai_tokens.slice(0, 4) : []
+                                };
+                            });
+                        }
+                        return {
+                            id: it.id,
+                            prediction_id: it.prediction_id,
+                            username: it.username,
+                            raw_text: it.raw_text,
+                            category: it.category,
+                            confidence: it.confidence,
+                            model: it.model,
+                            evidence: it.evidence || '',
+                            is_sarcasm: Boolean(it.is_sarcasm),
+                            uncertainty_score: it.uncertainty_score,
+                            disagreement_score: it.disagreement_score,
+                            predictions: compactPreds
+                        };
+                    });
+                    try {
+                        sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(compactData));
+                    } catch (_e2) {
+                        sessionStorage.removeItem('nlpayy_analysis_results');
+                    }
+                }
+            }
+        }
+
+        function resetStartAnalysisButton() {
+            const btn = document.getElementById('btn-start-analysis');
+            const label = document.getElementById('start-btn-label');
+            const icon = document.getElementById('start-btn-icon');
+            if (label) label.innerHTML = '⚡ MULAI ANALISIS &amp; BUKA DASHBOARD';
+            if (icon) icon.className = 'material-symbols-outlined text-[17px]';
+            if (btn) btn.disabled = false;
+        }
+
+        function resetScrapeButton() {
+            const btn = document.getElementById('trigger-scrape-btn');
+            if (btn) {
+                btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">download</span> EKSEKUSI PENARIKAN (SCRAPE)';
+                btn.disabled = false;
+                btn.classList.remove('bg-[#204e2b]', 'text-[#FFFDF9]');
+            }
+        }
+
+        function pollAnalyzeJob(jobId, selectedModels, autoRedirect) {
+            if (_analyzePollTimer) {
+                clearTimeout(_analyzePollTimer);
+                _analyzePollTimer = null;
+            }
+            const btn = document.getElementById('btn-start-analysis');
+            const label = document.getElementById('start-btn-label');
+            const icon = document.getElementById('start-btn-icon');
+            const modelText = (Array.isArray(selectedModels) && selectedModels.length ? selectedModels : ['indobert'])
+                .map(m => String(m).toUpperCase()).join(', ');
+
+            if (label) label.innerHTML = `MEMPROSES DI BACKGROUND (${modelText})...`;
+            if (icon) icon.className = 'material-symbols-outlined text-[17px] animate-spin';
+            if (btn) btn.disabled = true;
+
+            setBgJobBanner(
+                'running',
+                `ANALISIS NLP BERJALAN (${jobId})`,
+                'Proses berjalan di server latar belakang — aman berpindah ke Dashboard Analitik untuk melihat sesi sebelumnya sambil menunggu.',
+                '<a href="analytics.html" class="px-2.5 py-1 bg-[#FFFDF9] border border-[#3D261C] font-jetbrains text-[10px] font-bold text-[#2B2118] no-underline shadow-[1px_1px_0px_#3D261C]">BUKA DASHBOARD</a>'
+            );
+
+            const checkOnce = async () => {
+                try {
+                    const res = await fetch(`${getIngestionApiBase()}/api/jobs/${encodeURIComponent(jobId)}`, {
+                        headers: getIngestionAuthHeaders()
+                    });
+                    if (res.status === 404) {
+                        sessionStorage.removeItem('nlpayy_active_analyze_job');
+                        resetStartAnalysisButton();
+                        setBgJobBanner('hidden');
+                        return;
+                    }
+                    if (!res.ok) {
+                        _analyzePollTimer = setTimeout(checkOnce, 2000);
+                        return;
+                    }
+                    const body = await res.json();
+                    const job = body?.job;
+                    if (!job) {
+                        _analyzePollTimer = setTimeout(checkOnce, 2000);
+                        return;
+                    }
+
+                    if (job.status === 'running') {
+                        setBgJobBanner(
+                            'running',
+                            `ANALISIS NLP BERJALAN (${job.job_id})`,
+                            (job.progress_msg || 'Menjalankan klasifikasi multi-model...') + ' — Aman berpindah ke Dashboard Analitik.',
+                            '<a href="analytics.html" class="px-2.5 py-1 bg-[#FFFDF9] border border-[#3D261C] font-jetbrains text-[10px] font-bold text-[#2B2118] no-underline shadow-[1px_1px_0px_#3D261C]">BUKA DASHBOARD</a>'
+                        );
+                        _analyzePollTimer = setTimeout(checkOnce, 1200);
+                        return;
+                    }
+
+                    sessionStorage.removeItem('nlpayy_active_analyze_job');
+
+                    if (job.status === 'completed' && job.result && Array.isArray(job.result.results) && job.result.results.length > 0) {
+                        persistAnalysisToSessionStorage(job.result, selectedModels);
+                        const count = job.result.results.length;
+                        const sessionUid = job.result.session_uid || '';
+                        const targetUrl = sessionUid ? `analytics.html?session=${encodeURIComponent(sessionUid)}` : 'analytics.html';
+                        if (autoRedirect) {
+                            if (label) label.innerHTML = `SELESAI! MEMBUKA DASHBOARD (${count} DATA RIIL)...`;
+                            setBgJobBanner(
+                                'success',
+                                `ANALISIS SELESAI (${sessionUid || count + ' DATA'})`,
+                                `${count} komentar tersimpan di basis data. Mengalihkan ke Dashboard Analitik...`,
+                                ''
+                            );
+                            setTimeout(() => {
+                                window.location.href = targetUrl;
+                            }, 400);
+                        } else {
+                            resetStartAnalysisButton();
+                            setBgJobBanner(
+                                'success',
+                                `ANALISIS SELESAI (${sessionUid || 'TERSIMPAN'})`,
+                                `${count} komentar telah selesai diproses dan tersimpan di Riwayat Sesi tanpa menimpa sesi sebelumnya.`,
+                                `<a href="${targetUrl}" class="px-3 py-1.5 bg-[#204e2b] text-[#FFFDF9] border border-[#1C3918] font-jetbrains text-[10px] font-bold no-underline shadow-[2px_2px_0px_#1C3918]">BUKA HASIL DI DASHBOARD</a>`
+                            );
+                        }
+                    } else {
+                        const errMsg = job.error || 'Gagal memproses data komentar. Pastikan URL dapat diakses atau file CSV valid.';
+                        resetStartAnalysisButton();
+                        setBgJobBanner('error', 'ANALISIS GAGAL', errMsg, '');
+                        if (autoRedirect) {
+                            alert("ANALISIS GAGAL:\n\n" + errMsg + "\n\nSistem NLPayy tidak menggunakan data dummy. Pastikan data yang dimasukkan valid dan dapat diakses.");
+                        }
+                    }
+                } catch (err) {
+                    console.warn('[NLPayy] Polling analyze job tertunda:', err);
+                    _analyzePollTimer = setTimeout(checkOnce, 2000);
+                }
+            };
+
+            checkOnce();
+        }
+
         async function startAnalysisPipeline() {
             const btn = document.getElementById('btn-start-analysis');
             const label = document.getElementById('start-btn-label');
             const icon = document.getElementById('start-btn-icon');
-            const originalText = label ? label.innerHTML : '⚡ MULAI ANALISIS & BUKA DASHBOARD';
 
             // 1. Deteksi Model Terpilih
             const selectedModels = [];
@@ -1153,8 +1414,7 @@
             const rawLimit = document.getElementById('scrape-limit-select')?.value || '100';
             const scrapeLimit = rawLimit === '0' ? 0 : (parseInt(rawLimit, 10) || 100);
 
-            // Update UI tombol ke mode loading
-            if (label) label.innerHTML = `MEMPROSES DENGAN ${selectedModels.map(m => m.toUpperCase()).join(', ')}...`;
+            if (label) label.innerHTML = `MENDAFTARKAN JOB (${selectedModels.map(m => m.toUpperCase()).join(', ')})...`;
             if (icon) icon.className = 'material-symbols-outlined text-[17px] animate-spin';
             if (btn) btn.disabled = true;
 
@@ -1169,10 +1429,6 @@
             };
             sessionStorage.setItem('nlpayy_job_config', JSON.stringify(jobConfig));
 
-            let analysisData = null;
-            window._lastAnalysisError = null;
-
-            // 2. Kirim Request ke Backend FastAPI (/api/analyze)
             try {
                 const sortSelect = document.getElementById('scrape-sort-select');
                 const sortOrder = sortSelect ? sortSelect.value : 'top';
@@ -1196,92 +1452,31 @@
                     sort_by: sortOrder
                 };
 
-                // Deteksi host aktif (port 8000 atau port saat ini)
-                const apiUrl = window.location.port === '8000' ? '/api/analyze' : 'http://localhost:8000/api/analyze';
-
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 180000); // 180 detik timeout untuk model GPU
-
-                const reqHeaders = { 'Content-Type': 'application/json' };
-                const jwtToken = sessionStorage.getItem('nlpayy_token');
-                if (jwtToken) reqHeaders['Authorization'] = `Bearer ${jwtToken}`;
-
-                const res = await fetch(apiUrl, {
+                const res = await fetch(`${getIngestionApiBase()}/api/jobs/analyze`, {
                     method: 'POST',
-                    headers: reqHeaders,
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
+                    headers: getIngestionAuthHeaders(),
+                    body: JSON.stringify(payload)
                 });
-                clearTimeout(timeoutId);
+                const data = await res.json().catch(() => ({}));
 
-                if (res.ok) {
-                    const json = await res.json();
-                    analysisData = json.results;
-                    if (json.session_uid) sessionStorage.setItem('nlpayy_session_uid', json.session_uid);
-                    sessionStorage.setItem('nlpayy_models_used', JSON.stringify(json.models_used || selectedModels));
-                    sessionStorage.setItem('nlpayy_active_model', json.active_model || (selectedModels.includes('indobert') ? 'indobert' : selectedModels[0]));
-                    if (json.scrape_meta) {
-                        sessionStorage.setItem('nlpayy_scrape_meta', JSON.stringify(json.scrape_meta));
-                    } else {
-                        sessionStorage.removeItem('nlpayy_scrape_meta');
-                    }
-                    console.log("[✓] Berhasil memproses data via FastAPI Backend:", analysisData.length, "komentar");
+                if (res.ok && data.job_id) {
+                    sessionStorage.setItem('nlpayy_active_analyze_job', JSON.stringify({
+                        job_id: data.job_id,
+                        models: selectedModels,
+                        source: uploadedCSVText ? (uploadedCSVName || 'CSV') : postUrl
+                    }));
+                    pollAnalyzeJob(data.job_id, selectedModels, true);
                 } else {
-                    const errBody = await res.json().catch(() => ({}));
-                    const detail = errBody.detail || {};
-                    window._lastAnalysisError = typeof detail === 'object' ? (detail.message || JSON.stringify(detail)) : detail;
-                    console.warn("[!] Server mengembalikan status error:", res.status, window._lastAnalysisError);
+                    const serverErrMsg = extractApiErrorMessage(data, 'Gagal mendaftarkan job analisis.');
+                    resetStartAnalysisButton();
+                    setBgJobBanner('error', 'ANALISIS GAGAL', serverErrMsg, '');
+                    alert("ANALISIS GAGAL:\n\n" + serverErrMsg);
                 }
             } catch (err) {
                 console.error("[!] Gagal terhubung ke API backend:", err);
-            }
-
-            // 3. Tangani Hasil Inferensi (Strict: NO DUMMY FALLBACK)
-            if (analysisData && analysisData.length > 0) {
-                try {
-                    sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(analysisData));
-                } catch (quotaErr) {
-                    // Jika hasil 4 model melebihi kuota 5MB sessionStorage, ringkas field probabilities
-                    const compactData = analysisData.map(it => {
-                        const compactPreds = {};
-                        if (it.predictions) {
-                            Object.keys(it.predictions).forEach(k => {
-                                const p = it.predictions[k];
-                                compactPreds[k] = {
-                                    model: p.model,
-                                    category: p.category,
-                                    confidence: p.confidence,
-                                    evidence: p.evidence || '',
-                                    is_sarcasm: Boolean(p.is_sarcasm),
-                                    xai_tokens: Array.isArray(p.xai_tokens) ? p.xai_tokens.slice(0, 4) : []
-                                };
-                            });
-                        }
-                        return {
-                            id: it.id,
-                            username: it.username,
-                            raw_text: it.raw_text,
-                            category: it.category,
-                            confidence: it.confidence,
-                            model: it.model,
-                            evidence: it.evidence || '',
-                            is_sarcasm: Boolean(it.is_sarcasm),
-                            predictions: compactPreds
-                        };
-                    });
-                    sessionStorage.setItem('nlpayy_analysis_results', JSON.stringify(compactData));
-                }
-                if (label) label.innerHTML = `SELESAI! MEMBUKA DASHBOARD (${analysisData.length} DATA RIIL)...`;
-                setTimeout(() => {
-                    window.location.href = 'analytics.html';
-                }, 400);
-            } else {
-                // Tampilkan pesan error resmi dari server, JANGAN memuat data dummy
-                const serverErrMsg = window._lastAnalysisError || "Gagal memproses data komentar. Pastikan URL dapat diakses atau file CSV valid.";
-                alert("ANALISIS GAGAL:\n\n" + serverErrMsg + "\n\nSistem NLPayy tidak menggunakan data dummy. Pastikan data yang dimasukkan valid dan dapat diakses.");
-                if (label) label.innerHTML = originalText;
-                if (icon) icon.className = 'material-symbols-outlined text-[17px]';
-                if (btn) btn.disabled = false;
+                resetStartAnalysisButton();
+                setBgJobBanner('error', 'ERROR JARINGAN', 'Tidak dapat terhubung ke server backend FastAPI.', '');
+                alert("ANALISIS GAGAL:\n\nTidak dapat terhubung ke server backend FastAPI.");
             }
         }
 
@@ -1297,7 +1492,7 @@
             if (!items || items.length === 0) return;
 
             const total = items.length;
-            if (countLabel) countLabel.innerText = `(${total} DATA TERMUAT)`;
+            if (countLabel) countLabel.innerText = `(KORPUS TERMUAT: ${total.toLocaleString()} DATA)`;
             if (statusBadge) {
                 statusBadge.innerText = `${total.toLocaleString()} BARIS SIAP`;
                 statusBadge.className = 'font-fira text-[10.5px] font-bold bg-[#204e2b] text-[#FFFDF9] px-2 py-0.5 border border-[#1C3918]';
@@ -1334,6 +1529,127 @@
             });
         }
 
+        function hydrateCompletedScrapeResult(data, metaInfo, jobId) {
+            if (!data || data.status !== 'success') return;
+            window._lastScrapeData = data;
+            window._lastScrapeMeta = {
+                video_url: metaInfo?.video_url || '',
+                max_comments: metaInfo?.max_comments ?? 100,
+                sort_by: metaInfo?.sort_by || 'top'
+            };
+            if (jobId) {
+                sessionStorage.setItem('nlpayy_last_scrape_job_id', jobId);
+                sessionStorage.setItem('nlpayy_last_scrape_meta', JSON.stringify(window._lastScrapeMeta));
+            }
+            const postUrlInput = document.getElementById('post-url-input');
+            const limitSelect = document.getElementById('scrape-limit-select');
+            const sortSelect = document.getElementById('scrape-sort-select');
+            if (postUrlInput && window._lastScrapeMeta.video_url) postUrlInput.value = window._lastScrapeMeta.video_url;
+            if (limitSelect && window._lastScrapeMeta.max_comments !== undefined) {
+                limitSelect.value = String(window._lastScrapeMeta.max_comments);
+            }
+            if (sortSelect && window._lastScrapeMeta.sort_by) sortSelect.value = window._lastScrapeMeta.sort_by;
+
+            updateDynamicPreview(data.items || data.comments || [], 'YouTube Scrape');
+            const countNum = Number(data.total_extracted || (data.items ? data.items.length : 0));
+            const status = document.getElementById('pipeline-status');
+            if (status) {
+                status.innerHTML = '<span class="text-[#204e2b] font-bold">SIAP ANALISIS:</span> ' + countNum + ' komentar asli termuat [' + escapeHtml(data.video_id || '') + '].';
+            }
+        }
+
+        function pollScrapeJob(jobId, metaHint, alertOnFail) {
+            if (_scrapePollTimer) {
+                clearTimeout(_scrapePollTimer);
+                _scrapePollTimer = null;
+            }
+            const btn = document.getElementById('trigger-scrape-btn');
+            const status = document.getElementById('pipeline-status');
+            if (btn) {
+                btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">sync</span> MENARIK DI BACKGROUND...';
+                btn.disabled = true;
+            }
+            if (status) {
+                status.innerHTML = '<span class="text-[#8C5835] font-bold">BACKGROUND SCRAPE:</span> Menarik komentar YouTube (aman berpindah halaman)...';
+            }
+            setBgJobBanner(
+                'running',
+                `PENARIKAN YOUTUBE BERJALAN (${jobId})`,
+                'Komentar sedang ditarik di server latar belakang — aman berpindah ke Dashboard Analitik lalu kembali lagi.',
+                '<a href="analytics.html" class="px-2.5 py-1 bg-[#FFFDF9] border border-[#3D261C] font-jetbrains text-[10px] font-bold text-[#2B2118] no-underline shadow-[1px_1px_0px_#3D261C]">LIHAT DASHBOARD</a>'
+            );
+
+            const checkOnce = async () => {
+                try {
+                    const res = await fetch(`${getIngestionApiBase()}/api/jobs/${encodeURIComponent(jobId)}`, {
+                        headers: getIngestionAuthHeaders()
+                    });
+                    if (res.status === 404) {
+                        sessionStorage.removeItem('nlpayy_active_scrape_job');
+                        resetScrapeButton();
+                        setBgJobBanner('hidden');
+                        return;
+                    }
+                    if (!res.ok) {
+                        _scrapePollTimer = setTimeout(checkOnce, 2000);
+                        return;
+                    }
+                    const body = await res.json();
+                    const job = body?.job;
+                    if (!job) {
+                        _scrapePollTimer = setTimeout(checkOnce, 2000);
+                        return;
+                    }
+
+                    if (job.status === 'running') {
+                        if (status) {
+                            status.innerHTML = '<span class="text-[#8C5835] font-bold">BACKGROUND SCRAPE:</span> ' + escapeHtml(job.progress_msg || 'Menarik komentar YouTube...');
+                        }
+                        _scrapePollTimer = setTimeout(checkOnce, 1200);
+                        return;
+                    }
+
+                    sessionStorage.removeItem('nlpayy_active_scrape_job');
+
+                    if (job.status === 'completed' && job.result && job.result.status === 'success') {
+                        const effectiveMeta = {
+                            video_url: metaHint?.video_url || job.meta?.video_url || '',
+                            max_comments: metaHint?.max_comments ?? job.meta?.max_comments ?? 100,
+                            sort_by: metaHint?.sort_by || job.meta?.sort_by || 'top'
+                        };
+                        hydrateCompletedScrapeResult(job.result, effectiveMeta, jobId);
+                        const countNum = Number(job.result.total_extracted || 0);
+                        if (btn) {
+                            btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">done_all</span> ' + countNum + ' KOMENTAR ASLI!';
+                            btn.classList.add('bg-[#204e2b]', 'text-[#FFFDF9]');
+                            setTimeout(() => resetScrapeButton(), 4000);
+                        }
+                        setBgJobBanner(
+                            'success',
+                            `PENARIKAN SELESAI (${countNum} KOMENTAR)`,
+                            'Komentar siap dianalisis. Pilih model AI di sebelah kanan lalu klik Mulai Analisis, atau klik Reset untuk konten lain.',
+                            ''
+                        );
+                    } else {
+                        const errMsg = job.error || extractApiErrorMessage(job.result, 'Gagal mengekstrak komentar dari YouTube.');
+                        if (status) {
+                            status.innerHTML = '<span class="text-[#ba1a1a] font-bold">GAGAL:</span> ' + escapeHtml(errMsg);
+                        }
+                        resetScrapeButton();
+                        setBgJobBanner('error', 'PENARIKAN YOUTUBE GAGAL', errMsg, '');
+                        if (alertOnFail) {
+                            alert("Gagal menarik komentar YouTube:\n" + errMsg);
+                        }
+                    }
+                } catch (err) {
+                    console.warn('[NLPayy] Polling scrape job tertunda:', err);
+                    _scrapePollTimer = setTimeout(checkOnce, 2000);
+                }
+            };
+
+            checkOnce();
+        }
+
         async function executeRealScrapeAction() {
             const btn = document.getElementById('trigger-scrape-btn');
             const status = document.getElementById('pipeline-status');
@@ -1348,49 +1664,170 @@
                 return;
             }
 
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">sync</span> MENARIK DARI YOUTUBE...';
-            btn.disabled = true;
-            status.innerHTML = '<span class="text-[#8C5835] font-bold">MENGHUBUNGKAN:</span> Mengambil komentar publik dari video YouTube...';
+            if (btn) {
+                btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">sync</span> MENDAFTARKAN JOB...';
+                btn.disabled = true;
+            }
+            if (status) {
+                status.innerHTML = '<span class="text-[#8C5835] font-bold">MENGHUBUNGKAN:</span> Mendaftarkan penarikan YouTube di latar belakang...';
+            }
 
             try {
                 const sortSelect = document.getElementById('scrape-sort-select');
                 const sortOrder = sortSelect ? sortSelect.value : 'top';
-                const apiUrl = window.location.port === '8000' ? '/api/scrape' : 'http://localhost:8000/api/scrape';
-                const jwtToken = sessionStorage.getItem('nlpayy_token') || '';
-                const scrapeHeaders = { 'Content-Type': 'application/json' };
-                if (jwtToken) scrapeHeaders['Authorization'] = `Bearer ${jwtToken}`;
-                const res = await fetch(apiUrl, {
+                const res = await fetch(`${getIngestionApiBase()}/api/jobs/scrape`, {
                     method: 'POST',
-                    headers: scrapeHeaders,
+                    headers: getIngestionAuthHeaders(),
                     body: JSON.stringify({ video_url: postUrl, max_comments: limit, sort_by: sortOrder })
                 });
 
-                const data = await res.json();
-                if (res.ok && data.status === 'success') {
-                    window._lastScrapeData = data;
-                    window._lastScrapeMeta = { video_url: postUrl, max_comments: limit, sort_by: sortOrder };
-                    updateDynamicPreview(data.items || data.comments || [], 'YouTube Scrape');
-                    const countNum = Number(data.total_extracted || 0);
-                    btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">done_all</span> ' + countNum + ' KOMENTAR ASLI!';
-                    btn.classList.add('bg-[#204e2b]', 'text-[#FFFDF9]');
-                    status.innerHTML = '<span class="text-[#204e2b] font-bold">BERHASIL:</span> ' + countNum + ' komentar asli ditarik dari video YouTube [' + escapeHtml(data.video_id || '') + '].';
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.job_id) {
+                    const scrapeMeta = { job_id: data.job_id, video_url: postUrl, max_comments: limit, sort_by: sortOrder };
+                    sessionStorage.setItem('nlpayy_active_scrape_job', JSON.stringify(scrapeMeta));
+                    pollScrapeJob(data.job_id, scrapeMeta, true);
                 } else {
-                    const errMsg = data.message || data.detail || 'Gagal mengekstrak komentar dari YouTube.';
-                    status.innerHTML = '<span class="text-[#ba1a1a] font-bold">GAGAL:</span> ' + escapeHtml(errMsg);
-                    btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">error</span> GAGAL';
+                    const errMsg = extractApiErrorMessage(data, 'Gagal mendaftarkan penarikan komentar YouTube.');
+                    if (status) status.innerHTML = '<span class="text-[#ba1a1a] font-bold">GAGAL:</span> ' + escapeHtml(errMsg);
+                    resetScrapeButton();
+                    setBgJobBanner('error', 'PENARIKAN GAGAL', errMsg, '');
                     alert("Gagal menarik komentar YouTube:\n" + errMsg);
                 }
             } catch (err) {
                 console.error('Error saat scrape:', err);
-                status.innerHTML = '<span class="text-[#ba1a1a] font-bold">ERROR JARINGAN:</span> Tidak dapat terhubung ke server backend FastAPI.';
-                btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">wifi_off</span> SERVER OFFLINE';
-            } finally {
-                setTimeout(() => {
-                    btn.innerHTML = originalHTML;
-                    btn.disabled = false;
-                    btn.classList.remove('bg-[#204e2b]', 'text-[#FFFDF9]');
-                }, 5000);
+                if (status) status.innerHTML = '<span class="text-[#ba1a1a] font-bold">ERROR JARINGAN:</span> Tidak dapat terhubung ke server backend FastAPI.';
+                resetScrapeButton();
+                setBgJobBanner('error', 'ERROR JARINGAN', 'Tidak dapat terhubung ke server backend FastAPI.', '');
+            }
+        }
+
+        function resetIngestionWorkspace() {
+            const hasRunning = Boolean(
+                sessionStorage.getItem('nlpayy_active_scrape_job') ||
+                sessionStorage.getItem('nlpayy_active_analyze_job')
+            );
+            if (hasRunning) {
+                const ok = confirm("Masih ada proses berjalan di latar belakang.\nReset hanya membersihkan formulir ini (proses di server tetap lanjut & hasilnya tersimpan di Riwayat Sesi).\n\nLanjutkan reset formulir?");
+                if (!ok) return;
+            }
+            if (_scrapePollTimer) { clearTimeout(_scrapePollTimer); _scrapePollTimer = null; }
+            if (_analyzePollTimer) { clearTimeout(_analyzePollTimer); _analyzePollTimer = null; }
+
+            window._lastScrapeData = null;
+            window._lastScrapeMeta = null;
+            uploadedCSVText = null;
+            uploadedCSVName = null;
+            sessionStorage.removeItem('nlpayy_last_scrape_job_id');
+            sessionStorage.removeItem('nlpayy_last_scrape_meta');
+
+            const postUrlInput = document.getElementById('post-url-input');
+            const fileInput = document.getElementById('file-upload-input');
+            const dropzoneText = document.getElementById('dropzone-text');
+            const status = document.getElementById('pipeline-status');
+            const countLabel = document.getElementById('preview-count-label');
+            const listEl = document.getElementById('preview-items-list');
+
+            if (postUrlInput) postUrlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            if (dropzoneText) dropzoneText.innerText = 'TARIK & LEPAS BERKAS CSV KE SINI';
+            if (status) status.innerText = 'ENDPOINT /api/jobs/scrape : SIAP';
+            if (countLabel) countLabel.innerText = '(KORPUS TERMUAT: 4 SAMPEL)';
+            if (listEl && _defaultPreviewHTML !== null) listEl.innerHTML = _defaultPreviewHTML;
+
+            resetScrapeButton();
+            resetStartAnalysisButton();
+            setBgJobBanner('hidden');
+        }
+
+        async function resumeBackgroundStateOnLoad() {
+            const listEl = document.getElementById('preview-items-list');
+            if (listEl && _defaultPreviewHTML === null) {
+                _defaultPreviewHTML = listEl.innerHTML;
+            }
+
+            // 1. Cek apakah ada scraping job yang sedang aktif
+            const activeScrapeRaw = sessionStorage.getItem('nlpayy_active_scrape_job');
+            if (activeScrapeRaw) {
+                try {
+                    const saved = JSON.parse(activeScrapeRaw);
+                    if (saved && saved.job_id) {
+                        const postUrlInput = document.getElementById('post-url-input');
+                        const limitSelect = document.getElementById('scrape-limit-select');
+                        const sortSelect = document.getElementById('scrape-sort-select');
+                        if (postUrlInput && saved.video_url) postUrlInput.value = saved.video_url;
+                        if (limitSelect && saved.max_comments !== undefined) limitSelect.value = String(saved.max_comments);
+                        if (sortSelect && saved.sort_by) sortSelect.value = saved.sort_by;
+                        pollScrapeJob(saved.job_id, saved, false);
+                    }
+                } catch (_e) {
+                    sessionStorage.removeItem('nlpayy_active_scrape_job');
+                }
+            } else {
+                // 1b. Jika tidak ada scrape aktif, pulihkan hasil scrape terakhir agar tidak hilang saat pindah halaman
+                const lastScrapeJobId = sessionStorage.getItem('nlpayy_last_scrape_job_id');
+                if (lastScrapeJobId) {
+                    try {
+                        const res = await fetch(`${getIngestionApiBase()}/api/jobs/${encodeURIComponent(lastScrapeJobId)}`, {
+                            headers: getIngestionAuthHeaders()
+                        });
+                        if (res.ok) {
+                            const body = await res.json();
+                            const job = body?.job;
+                            if (job && job.status === 'completed' && job.result && job.result.status === 'success') {
+                                let savedMeta = job.meta || {};
+                                try {
+                                    const rawMeta = sessionStorage.getItem('nlpayy_last_scrape_meta');
+                                    if (rawMeta) savedMeta = Object.assign({}, savedMeta, JSON.parse(rawMeta));
+                                } catch (_e) {}
+                                hydrateCompletedScrapeResult(job.result, savedMeta, lastScrapeJobId);
+                            }
+                        } else if (res.status === 404) {
+                            sessionStorage.removeItem('nlpayy_last_scrape_job_id');
+                            sessionStorage.removeItem('nlpayy_last_scrape_meta');
+                        }
+                    } catch (err) {
+                        console.warn('[NLPayy] Gagal memulihkan hasil scrape terakhir:', err);
+                    }
+                }
+            }
+
+            // 2. Cek apakah ada analyze job yang sedang berjalan / baru selesai
+            const activeAnalyzeRaw = sessionStorage.getItem('nlpayy_active_analyze_job');
+            if (activeAnalyzeRaw) {
+                try {
+                    const saved = JSON.parse(activeAnalyzeRaw);
+                    if (saved && saved.job_id) {
+                        const res = await fetch(`${getIngestionApiBase()}/api/jobs/${encodeURIComponent(saved.job_id)}`, {
+                            headers: getIngestionAuthHeaders()
+                        });
+                        if (res.ok) {
+                            const body = await res.json();
+                            const job = body?.job;
+                            if (job && job.status === 'running') {
+                                pollAnalyzeJob(saved.job_id, saved.models || ['indobert'], true);
+                            } else if (job && job.status === 'completed' && job.result) {
+                                sessionStorage.removeItem('nlpayy_active_analyze_job');
+                                persistAnalysisToSessionStorage(job.result, saved.models || ['indobert']);
+                                const count = Array.isArray(job.result.results) ? job.result.results.length : 0;
+                                const sessionUid = job.result.session_uid || '';
+                                const targetUrl = sessionUid ? `analytics.html?session=${encodeURIComponent(sessionUid)}` : 'analytics.html';
+                                setBgJobBanner(
+                                    'success',
+                                    `ANALISIS SELESAI (${sessionUid || count + ' DATA'})`,
+                                    `${count} komentar telah selesai diproses dan tersimpan di Riwayat Sesi.`,
+                                    `<a href="${targetUrl}" class="px-3 py-1.5 bg-[#204e2b] text-[#FFFDF9] border border-[#1C3918] font-jetbrains text-[10px] font-bold no-underline shadow-[2px_2px_0px_#1C3918]">BUKA HASIL DI DASHBOARD</a>`
+                                );
+                            } else if (job && job.status === 'failed') {
+                                sessionStorage.removeItem('nlpayy_active_analyze_job');
+                                setBgJobBanner('error', 'ANALISIS SEBELUMNYA GAGAL', job.error || 'Terjadi kesalahan.', '');
+                            }
+                        } else if (res.status === 404) {
+                            sessionStorage.removeItem('nlpayy_active_analyze_job');
+                        }
+                    }
+                } catch (_e) {
+                    sessionStorage.removeItem('nlpayy_active_analyze_job');
+                }
             }
         }
 
@@ -1528,8 +1965,10 @@
             if (!ok) return;
             initUserRoleSession();
             loadIngestionBenchmarkCards();
+            resumeBackgroundStateOnLoad();
         });
     </script>
+    <script src="click-fx.js?v=3" defer></script>
 </body>
 
 </html>

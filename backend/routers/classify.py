@@ -44,7 +44,7 @@ class AnalyzeJobRequest(BaseModel):
     post_url: Optional[str] = Field(default=None, description="Alias URL YouTube untuk kompatibilitas frontend")
     csv_data: Optional[str] = Field(default=None, description="String CSV teks komentar mentah")
     scraped_items: Optional[List[Dict[str, Any]]] = Field(default=None, description="Hasil komentar yang sudah ditarik via /api/scrape agar tidak double-scraping")
-    limit: Optional[int] = Field(default=100, ge=1, le=1000, description="Jumlah maksimal komentar yang diproses (1-1000)")
+    limit: Optional[int] = Field(default=100, ge=0, le=50000, description="Jumlah maksimal komentar yang diproses (0 = seluruh komentar tersedia, maks 50.000)")
     sort_by: Optional[str] = Field(default="top", description="Urutan scraping komentar: 'top' (unggulan) atau 'newest' (terbaru)")
 
 
@@ -90,17 +90,16 @@ def classify_text(payload: ClassifyRequest):
         }
 
 
-@router.post("/analyze")
-def analyze_pipeline(
+def execute_analyze_pipeline(
     payload: AnalyzeJobRequest,
-    db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_optional_user),
-):
+    actor_username: str,
+    db: Session,
+) -> Dict[str, Any]:
     """
-    Endpoint utama untuk Page 1 Ingestion:
-    Menerima data CSV atau URL, menjalankan batch inference, memfilter komentar pendek (< 10 karakter)
-    sebagai noise, membatasi panjang komentar maksimal 500 karakter, dan mengembalikan array
-    komentar terprediksi untuk dirender di Page 2 Analytics.
+    Inti pipeline analisis batch NLP: menerima CSV / scraped_items / URL YouTube,
+    melakukan filter noise (<10 karakter) & truncating (500 karakter), menjalankan
+    inferensi multi-model, lalu menyimpan sesi & prediksi ke PostgreSQL/SQLite.
+    Dapat dipanggil langsung dari POST /api/analyze maupun dari background job thread.
     """
     raw_texts = []
     raw_usernames = []
@@ -268,7 +267,6 @@ def analyze_pipeline(
         source_type = "youtube_cached" if scrape_meta.get("mode") == "live_cached" else "youtube_live"
         source_ref = str(scrape_meta.get("source") or "")[:500]
 
-    actor_username = current_user.username if current_user else "guest"
     try:
         db_sess = AnalysisSession(
             session_uid=session_uid,
@@ -322,6 +320,22 @@ def analyze_pipeline(
         response_payload["scrape_meta"] = scrape_meta
 
     return response_payload
+
+
+@router.post("/analyze")
+def analyze_pipeline(
+    payload: AnalyzeJobRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """
+    Endpoint utama untuk Page 1 Ingestion:
+    Menerima data CSV atau URL, menjalankan batch inference, memfilter komentar pendek (< 10 karakter)
+    sebagai noise, membatasi panjang komentar maksimal 500 karakter, dan mengembalikan array
+    komentar terprediksi untuk dirender di Page 2 Analytics.
+    """
+    actor_username = current_user.username if current_user else "guest"
+    return execute_analyze_pipeline(payload=payload, actor_username=actor_username, db=db)
 
 
 @router.get("/benchmark")

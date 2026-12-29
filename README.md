@@ -21,7 +21,7 @@
 - **JWT Authentication (`bcrypt` + HS256) & 3-Role RBAC**: Server-enforced authorization separating `Viewer` (read-only), `Analyst` (ingestion, analysis, HITL submission, export), and `Admin` (HITL approval, dynamic lexicon CRUD, user management, background retraining).
 - **Active Learning Human-in-the-Loop (HITL)**: Automatically ranks ambiguous comments using inter-model disagreement and top-1/top-2 probability margin uncertainty scores.
 - **Experiment Registry & Statistical Rigor**: Persists every baseline, Hyperparameter Tuning, Ablation Study, and HITL retraining run with its 4x4 Confusion Matrix, paired with exact binomial **McNemar's Statistical Significance Tests** on a zero-leakage **2,000-comment Unseen Gold Standard Test Set**.
-- **Multi-Format Reporting, Hardening & DevOps Ready**: A4 PDF, UTF-8 BOM CSV, and Excel (`.xls`) exports; login brute-force rate limiting, strict frontend XSS escaping & JWT auth-guards; containerized via `Dockerfile` & `docker-compose.yml`; verified by **GitHub Actions CI**, **Pytest (`17` tests, `81.30%` backend coverage with `>= 80%` gate)**, **Locust Load Testing (`85.84 RPS`, `0%` error)**, and **ISO/IEC/IEEE 29119-3** Black-Box test matrices.
+- **Multi-Format Reporting, Hardening & DevOps Ready**: A4 PDF, UTF-8 BOM CSV, and Excel (`.xls`) exports; async background job queue (`/api/jobs/*`) & multi-content session history (`/api/sessions/*`); login brute-force rate limiting, strict frontend XSS escaping & JWT auth-guards; decoupled headless NLP components (`components/`); containerized via `Dockerfile` & `docker-compose.yml`; verified by **GitHub Actions CI**, **Pytest (`25` tests, `81%+` backend coverage with `>= 80%` gate)**, **Locust Load Testing (`85.84 RPS`, `0%` error)**, and **ISO/IEC/IEEE 29119-3** Black-Box test matrices.
 
 ---
 
@@ -110,6 +110,22 @@ python run_server.py
 
 Open `http://localhost:8000/login.html` (or `/ingestion.html`, `/analytics.html`, `/admin.html`, `/docs`).
 
+### 1b. Standalone / Headless NLP Core Endpoint (Tanpa UI, Login, DB, & Crawler)
+
+Untuk integrasi atau pengujian langsung ke mesin NLP (mis. ditembak dari ekosistem **Ripple10**), jalankan hanya service NLP headless pada port `8001` (lihat panduan lengkap di [`components/README.md`](components/README.md)):
+
+```bash
+uvicorn components.nlp_core.service:app --host 0.0.0.0 --port 8001
+# atau via Docker Compose:
+docker compose --profile headless up --build -d nlpayy-nlp-core
+```
+
+Endpoint siap tembak (`http://localhost:8001/docs`):
+- `POST /v1/predict` — terima teks atau payload JSON dinamis
+- `POST /v1/predict/{model}` — langsung per model (`lexicon`, `naive_bayes`, `svm`, `indobert`, `all`)
+- `POST /v1/predict/batch` & `POST /v1/predict/{model}/batch` — batch multi-komentar
+- CLI & NATS/Protobuf Bridge tersedia di `components/nlp_core/cli.py`, `components/crawler/cli.py`, `components/retrainer/cli.py`, dan `components/bridge/nats_adapter.py`.
+
 > **Note on IndoBERT Weights:** Because `model.safetensors` (~475 MB) exceeds GitHub's 100 MB file limit, it is excluded via `.gitignore`. Place the fine-tuned weights from [`IndoBERT/NLPayy_IndoBERT_Training.ipynb`](IndoBERT/NLPayy_IndoBERT_Training.ipynb) inside `IndoBERT/indobert_general_final/`. Custom Lexicon, Complement Naive Bayes, and SVM work out of the box.
 
 ### 2. Docker Containerization
@@ -121,14 +137,11 @@ docker compose up --build -d
 ### 3. Automated Testing & Scientific Benchmarks
 
 ```bash
-# Run 16 automated API, ORM, JWT, RBAC & XAI tests with coverage report (82% coverage)
-pytest tests/test_api.py -v --cov=backend --cov-report=term-missing
+# Run all automated API, ORM, JWT, RBAC, XAI & Headless Component tests with coverage report (>= 80% coverage)
+pytest tests/ -v --cov=backend --cov-report=term-missing
 
 # Run headless Locust concurrency load test (20 concurrent users)
-python scripts/run_load_test.py
-
-# Re-run Hyperparameter Tuning, Ablation Study & McNemar's Test
-python scripts/run_scientific_experiments.py
+python -m locust -f tests/locustfile.py --headless -u 20 -r 5 -t 15s --host http://127.0.0.1:8000
 ```
 
 ---

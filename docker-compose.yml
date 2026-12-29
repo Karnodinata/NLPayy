@@ -1,4 +1,5 @@
 services:
+  # Mode 1 (Default — Kampus / Tim Data): Full Web Application (UI + RBAC + HITL + API)
   nlpayy-app:
     build:
       context: .
@@ -14,4 +15,47 @@ services:
     volumes:
       - ./Dataset:/app/Dataset
       - ./IndoBERT:/app/IndoBERT
+    restart: unless-stopped
+
+  # Mode 2 (Opsional — Tim Tech / Headless): NLP Core Microservice saja (tanpa HTML UI, Login, & DB)
+  # Jalankan: docker compose --profile headless up nlpayy-nlp-core
+  nlpayy-nlp-core:
+    profiles: ["headless"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nlpayy-nlp-core
+    command: ["sh", "-c", "uvicorn components.nlp_core.service:app --host 0.0.0.0 --port 8001"]
+    ports:
+      - "8001:8001"
+    environment:
+      - NLPAYY_CORE_MODEL=naive_bayes
+    volumes:
+      - ./Dataset:/app/Dataset:ro
+      - ./IndoBERT:/app/IndoBERT:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # Mode 3 (Opsional — Integrasi NATS Ripple10): Headless Worker (JSON in -> NLP -> JSON/Protobuf out)
+  # Jalankan: docker compose --profile nats up nlpayy-nats-worker
+  nlpayy-nats-worker:
+    profiles: ["nats"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nlpayy-nats-worker
+    command: ["python", "-m", "components.bridge.nats_adapter"]
+    environment:
+      - NLPAYY_NATS_URL=${NLPAYY_NATS_URL:-nats://host.docker.internal:4222}
+      - NLPAYY_NATS_IN=${NLPAYY_NATS_IN:-nlpayy.nlp.in}
+      - NLPAYY_NATS_OUT=${NLPAYY_NATS_OUT:-nlpayy.nlp.out}
+      - NLPAYY_CORE_MODEL=${NLPAYY_CORE_MODEL:-naive_bayes}
+      - NLPAYY_OUTPUT_FORMAT=${NLPAYY_OUTPUT_FORMAT:-json}
+    volumes:
+      - ./Dataset:/app/Dataset:ro
+      - ./IndoBERT:/app/IndoBERT:ro
     restart: unless-stopped

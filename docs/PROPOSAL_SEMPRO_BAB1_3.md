@@ -1,142 +1,120 @@
-# PROPOSAL TUGAS AKHIR (SEMINAR PROPOSAL — BAB I s.d. BAB III)
+# PROPOSAL TUGAS AKHIR (BAB I s.d. BAB IV)
 
-**Judul Tugas Akhir:**
+**Judul Tugas Akhir (20 Kata):**
 Rekayasa Sistem Web Komparasi Algoritma NLP Klasifikasi Intensi Komentar Kebijakan dan Politik YouTube untuk Analisis Opini PT Ivonesia Solusi Data
 
 **Skema Tugas Akhir:** Skema 2 — AI / Data Mining
 **Program Studi:** D4 Teknologi Rekayasa Perangkat Lunak — Jurusan Teknologi Informasi dan Komputer, Politeknik Negeri Subang
 **Mitra Studi Observasi & Validasi R&D:** PT Ivonesia Solusi Data (Ivosights), Jl. Tebet Raya No. 62, Tebet Timur, Jakarta Selatan 12820
+**Dokumen Resmi Word (Sesuai Template Polsub 2026):** [`docs/DRAFT_PROPOSAL_TA_KARNODINATA_10601019.docx`](DRAFT_PROPOSAL_TA_KARNODINATA_10601019.docx)
+
+---
+
+## ABSTRAK
+Kolom komentar video bertema kebijakan pemerintah dan isu politik di YouTube memuat beragam opini warga yang sulit dipetakan secara akurat apabila hanya dikelompokkan menjadi sentimen positif dan negatif. Dalam observasi terhadap kebutuhan pemantauan opini digital di PT Ivonesia Solusi Data (Ivosights), analis memerlukan pemisahan maksud komentar menjadi empat kelas intensi, yaitu keluhan (*complaint*), pujian (*praise*), pertanyaan (*question*), dan saran (*suggestion*), beserta penanda indikasi sarkasme. Tugas akhir ini bertujuan merekayasa aplikasi web komparasi empat pendekatan *Natural Language Processing* (NLP) bernama NLPayy, yakni *Custom Rule-Based Lexicon*, *Complement Naive Bayes*, *Support Vector Machine* (*LinearSVC*), dan *IndoBERT Transformer*, melalui kerangka pengembangan perangkat lunak SDLC *Prototyping* yang memadukan sub-proses CRISP-DM khusus untuk pengolahan data teks dan pemodelan. Sistem dibangun di atas FastAPI, PostgreSQL Supabase dengan cadangan otomatis SQLite, autentikasi JWT tiga peran (*Viewer*, *Analyst*, *Admin*), penjelas kata *Explainable AI* (XAI), antrean koreksi manusia *Human-in-the-Loop* (HITL) berbasis *Active Learning*, serta pencatat eksperimen (*Experiment Registry*). Evaluasi awal secara *zero-leakage* pada 2.000 komentar uji murni terhadap 29.225 data latih menunjukkan bahwa *Complement Naive Bayes* mampu menyamai akurasi *IndoBERT* secara statistik (71,35% berbanding 71,15%; uji *McNemar* *p* = 0,8562) dengan pemakaian RAM hanya 24,27 MB tanpa kebutuhan VRAM GPU. Pengujian akhir sistem meliputi *Ablation Study*, uji beban Locust, `pytest` otomatis (cakupan >= 80%), uji *black-box*, serta uji penerimaan (*UAT* dan *System Usability Scale*) bersama perwakilan mitra.
+
+**Kata kunci:** klasifikasi intensi; analisis opini YouTube; IndoBERT; Explainable AI; Active Learning HITL
 
 ---
 
 ## BAB I — PENDAHULUAN
 
 ### 1.1 Latar Belakang
-Kolom komentar pada video berita bertema kebijakan pemerintah dan isu politik di YouTube memuat ribuan opini publik setiap harinya. Dalam praktik pemantauan percakapan media sosial (*social listening*) di PT Ivonesia Solusi Data (Ivosights), pengelompokan komentar sebatas sentimen positif dan negatif sering kali masih terlalu umum bagi tim analis. Suatu komentar bernada kritis bisa saja berupa keluhan mendesak, usulan perbaikan kebijakan, atau pertanyaan informasi. Oleh karena itu, diperlukan klasifikasi berbasis **empat kelas intensi** (*intent*), yakni keluhan (`complaint`), pujian (`praise`), pertanyaan (`question`), dan saran (`suggestion`), lengkap dengan penanda indikasi sarkasme.
+Kolom komentar pada video pemberitaan kebijakan pemerintah dan isu politik di YouTube menghasilkan ribuan tanggapan publik setiap hari. Dalam praktik pemantauan percakapan media sosial (*social listening*) yang penulis amati selama melaksanakan magang di PT Ivonesia Solusi Data (Ivosights), pengelompokan opini yang hanya berhenti pada polaritas sentimen positif dan negatif sering kali masih terlalu umum bagi tim analis [1], [2]. Sebuah komentar bernadakan kritik belum tentu punya tindak lanjut yang sama: sebagian berisi keluhan yang mendesak ditangani, sebagian lainnya berupa pertanyaan klarifikasi aturan, atau justru usulan solusi yang konstruktif.
 
-Berdasarkan **observasi dan uji pendahuluan (*pilot test*) mandiri** yang penulis lakukan terhadap **2.000 sampel komentar organik YouTube** (*unseen holdout test set*, bukan pengujian sistem internal mitra), ditemukan tiga permasalahan teknis yang terukur:
-1. **Dominasi bahasa non-baku dan sarkasme:** Sebanyak **84,20%** (1.684 dari 2.000 komentar) memakai kata gaul atau singkatan media sosial, **18,65%** memakai tanda baca berulang atau huruf kapital ekspresif, dan **7,90%** mengandung sarkasme (kalimat berbalut pujian seperti *"mantap"* atau *"terima kasih"* yang dipakai untuk menyindir masalah). Khusus topik kebijakan dan politik, komentarnya lebih panjang (rata-rata 18,66 kata) dan didominasi kelas keluhan (**53,15%**).
-2. **Tingginya kesalahan metode kamus dasar (*baseline*):** Ketika dievaluasi pada 2.000 data uji terpisah (*zero-leakage*, 0% tumpang tindih dengan 29.225 korpus latih), pendekatan kamus kata (*Custom Lexicon*) hanya mencapai akurasi **61,75%** (tingkat kesalahan 38,25%) dan *Cohen's Kappa* **0,4897**, karena kesulitan menangkap keluhan implisit dan pujian sarkastik.
-3. **Efisiensi biaya infrastruktur (*trade-off* akurasi vs RAM/VRAM skala tinggi):** Pada skala pemrosesan enterprise, pemakaian GPU ber-VRAM berdampak langsung pada biaya server cloud. Hasil uji awal memperlihatkan *IndoBERT* membutuhkan RAM **630,44 MB**, VRAM **616,93 MB**, dan latensi **19,98 ms/teks** (akurasi **71,15%**), sedangkan *Complement Naive Bayes* menyamai ketepatannya secara statistik (**71,35%**, *McNemar p* = 0,8562) hanya dengan RAM **24,27 MB**, **0 MB VRAM**, dan latensi **5,10 ms/teks**.
+Berdasarkan observasi dan uji pendahuluan (*pilot test*) mandiri terhadap **2.000 sampel komentar organik YouTube** (bukan pengujian sistem produksi internal mitra), ditemukan tiga kendala terukur:
+1. **Dominasi bahasa gaul dan sarkasme:** Sebanyak **84,20%** (1.684 dari 2.000 komentar) memakai kata gaul/singkatan, **18,65%** memakai tanda baca berulang atau huruf kapital ekspresif, dan **7,90%** mengandung sarkasme [3]. Khusus topik kebijakan dan politik, komentar lebih panjang (rata-rata **18,66 kata**) dan didominasi kelas keluhan (**53,15%**).
+2. **Tingginya kesalahan metode kamus kata dasar:** Pada evaluasi terpisah 2.000 data uji murni (*zero-leakage*, 0% tumpang tindih dengan 29.225 data latih), *Custom Lexicon* hanya meraih akurasi **61,75%** (kesalahan 38,25%) dan *Cohen's Kappa* **0,4897** [4], [5].
+3. **Efisiensi biaya infrastruktur komputasi (*enterprise throughput*):** IndoBERT menuntut RAM **630,44 MB**, VRAM **616,93 MB**, dan latensi **19,98 ms/teks** (akurasi **71,15%**), sedangkan *Complement Naive Bayes* meraih akurasi setara secara statistik (**71,35%**, *McNemar p* = 0,8562) hanya dengan RAM **24,27 MB**, **0 MB VRAM**, dan **5,10 ms/teks** [6]–[8].
 
-Untuk menjawab masalah tersebut sekaligus memenuhi standar rekayasa perangkat lunak D4 TRPL, dikembangkan sistem aplikasi web **NLPayy** mengikuti metodologi **SDLC *Prototyping*** yang memadukan **CRISP-DM** sebagai sub-proses pengolahan data teks, pelatihan empat algoritma NLP (*Custom Lexicon*, *Complement Naive Bayes*, *LinearSVC*, *IndoBERT*), penjelas kata pemicu **Explainable AI (XAI)**, koreksi manusia **Human-in-the-Loop (HITL)** berbasis *Active Learning*, serta pencatatan **Experiment Registry** di basis data PostgreSQL.
+Untuk menjawab masalah tersebut, aplikasi web **NLPayy** dibangun melalui **SDLC *Prototyping*** [13] dengan **CRISP-DM** sebagai sub-proses pengolahan data, pemodelan empat algoritma (`Custom Lexicon`, `ComplementNB` [9], `LinearSVC` [10], `IndoBERT` [11]), *Explainable AI* (XAI), *Active Learning HITL* [12], serta *Experiment Registry* PostgreSQL [14], [15].
 
 ### 1.2 Rumusan Masalah
-1. Bagaimana merekayasa aplikasi web komparasi algoritma NLP berbasis **SDLC *Prototyping*** (FastAPI, PostgreSQL, dan autentikasi JWT 3 peran) yang menyediakan fitur penjelas kata (*Explainable AI*), koreksi manusia (*Active Learning HITL*), dan pencatat eksperimen (*Experiment Registry*)?
-2. Bagaimana hasil perbandingan performa klasifikasi, sumbangan tiap komponen fitur (*Ablation Study*), dan uji signifikansi statistik (*McNemar's Test*) antara *Custom Lexicon*, *Complement Naive Bayes*, *SVM*, dan *IndoBERT* dalam sub-proses **CRISP-DM**?
-3. Bagaimana perbandingan biaya komputasi (latensi inferensi, RAM/VRAM, ketahanan beban API) keempat algoritma serta tingkat keberterimaan aplikasinya menurut perwakilan mitra PT Ivonesia Solusi Data?
+Rumusan masalah tugas akhir ini mencakup bagaimana merekayasa sistem web komparasi algoritma NLP berbasis SDLC *Prototyping* (FastAPI, PostgreSQL/SQLite, autentikasi JWT tiga peran) yang menyediakan fitur XAI tingkat kata, alur koreksi berjenjang *Active Learning* HITL, dan pencatat eksperimen *Experiment Registry*; bagaimana hasil perbandingan performa klasifikasi, *Ablation Study*, dan uji signifikansi *McNemar's Test* keempat algoritma pada sub-proses CRISP-DM; serta bagaimana komparasi beban komputasi (latensi, RAM/VRAM, ketahanan beban API) dan tingkat keberterimaan aplikasi menurut perwakilan mitra PT Ivonesia Solusi Data.
 
-### 1.3 Batasan Masalah (Ruang Lingkup & Hal di Luar Cakupan)
-1. **Platform & Bahasa:** Korpus penelitian terbatas pada komentar teks YouTube berbahasa Indonesia (**29.225 komentar latih** dan **2.000 komentar uji murni** *zero-leakage*, 0% tumpang tindih); penelitian **tidak** mengambil data dari X/TikTok/Instagram serta **tidak** memproses audio, video, gambar, maupun bahasa asing.
-2. **Algoritma & Kelas:** Klasifikasi dibatasi pada empat algoritma (*Custom Lexicon*, *Complement Naive Bayes*, *LinearSVC*, *IndoBERT-base-p1*) untuk empat kelas intensi (`complaint`, `praise`, `question`, `suggestion`), penanda sarkasme, atribusi XAI tingkat kata, dan alur koreksi manual **Human-in-the-Loop (HITL)** berbasis *Active Learning*; penelitian **tidak** melatih LLM miliaran parameter dan **tidak** melakukan *aspect-based sentiment*.
-3. **Integrasi & Retraining:** Sistem dibangun sebagai prototipe web mandiri (FastAPI, PostgreSQL Supabase + cadangan SQLite, 3-Role RBAC); **tidak** diintegrasikan langsung ke basis data/API produksi internal PT Ivonesia Solusi Data, dan *retraining* otomatis dari panel Admin dibatasi pada model klasik NB & SVM (**tidak** melakukan *re-fine-tuning* IndoBERT langsung dari web).
+### 1.3 Batasan Masalah
+1. Korpus 100% komentar publik YouTube berbahasa Indonesia lintas tujuh topik video (**29.225 latih** dari kolam 71.179 komentar via *Multi-View Co-Training* + **2.000 uji murni** validasi manual *zero-leakage*, 0% tumpang tindih); **tidak** mengambil data X/TikTok/IG dan **tidak** memproses audio, gambar, video, atau bahasa asing.
+2. Pemodelan dibatasi pada 4 algoritma (*Custom Lexicon*, *Complement Naive Bayes*, *LinearSVC*, *IndoBERT-base-p1*) untuk 4 intensi (`complaint`, `praise`, `question`, `suggestion`), deteksi sarkasme, XAI tingkat kata, dan *Active Learning HITL*; **tidak** melatih LLM bermiliar parameter dan **tidak** mengerjakan *aspect-based sentiment*.
+3. Hak akses terbagi menjadi 3 peran RBAC: `Viewer`, `Analyst`, dan `Admin`.
+4. Prototipe web mandiri (**tidak** diintegrasikan langsung ke database/API produksi internal Ivosights), dan *retraining* otomatis dari panel Admin khusus untuk model klasik NB & SVM.
 
-### 1.4 Tujuan Penelitian
-1. Membangun aplikasi web komparasi NLP utuh dengan **SDLC *Prototyping*** (autentikasi JWT 3 peran, basis data relasional 6 tabel, XAI tingkat token, antrean HITL, Experiment Registry, serta ekspor PDF, CSV, dan Excel).
-2. Mengukur perbedaan akurasi dan membuktikan signifikansi statistiknya lewat sub-proses **CRISP-DM** (*Ablation Study* dan *McNemar's Test*), sekaligus memetakan perbandingan kecepatan dan pemakaian memori.
-3. Memvalidasi kelayakan perangkat lunak secara komprehensif melalui pengujian 5 lapis hingga uji penerimaan dan kemudahan pakai (UAT dan *System Usability Scale*) bersama tim PT Ivonesia Solusi Data.
+### 1.4 Tujuan
+1. Membangun prototipe sistem aplikasi web **NLPayy** mengikuti SDLC *Prototyping* (FastAPI, PostgreSQL Supabase + SQLite, JWT 3 peran, XAI, antrean *Active Learning* HITL, *Experiment Registry*, ekspor PDF/CSV/Excel).
+2. Mengukur perbedaan performa klasifikasi dan membuktikan signifikansi statistiknya lewat sub-proses CRISP-DM (*Ablation Study*, *Confusion Matrix* 4x4, *McNemar's Test*, profiling latensi & RAM/VRAM).
+3. Memvalidasi kualitas perangkat lunak lewat pengujian 5 lapis hingga UAT (dengan Berita Acara mitra) dan kuesioner *System Usability Scale* (SUS >= 75,0).
 
-### 1.5 Manfaat Penelitian
-- **Bagi Mitra (PT Ivonesia Solusi Data):** Menjadi bahan referensi riset dan kajian pembanding (*R&D benchmark*) terkait efisiensi biaya infrastruktur model AI (akurasi versus latensi, RAM, dan VRAM), serta contoh alur transparansi XAI dan kurasi berjenjang HITL untuk riset analisis opini publik.
-- **Bagi Akademik:** Menjadi acuan rekayasa sistem cerdas berbasis **Prototyping Model (SDLC)** terintegrasi **CRISP-DM** yang menjaga evaluasi *zero-leakage*, uji ablasi, dan pembuktian statistik non-parametrik.
+### 1.5 Manfaat
+- **Bagi Mitra (PT Ivonesia Solusi Data / Ivosights):** Bahan kajian pembanding (*R&D benchmark*) mengenai kompromi akurasi vs biaya komputasi RAM/VRAM serta rujukan alur transparansi XAI dan kurasi berjenjang *Maker-Checker* HITL.
+- **Bagi Akademik:** Referensi integrasi *SDLC Prototyping* dan sub-proses *CRISP-DM* yang menjaga sterilitas *zero-leakage* dan validasi statistik.
 
 ---
 
 ## BAB II — TINJAUAN PUSTAKA
 
-### 2.1 Penelitian Terdahulu
+### 2.1 Kajian Terdahulu (12 Penelitian 5 Tahun Terakhir: 2021–2026)
 
-| No | Peneliti (Tahun) | Fokus & Dataset | Metode Utama | Hasil Utama | Celah yang Diisi |
+| No | Penulis (Tahun) | Judul / Fokus | Metode | Hasil Utama | Keterbatasan / Gap |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| [1] | Saleh & Hidayat (2026) | Opini publik kebijakan fiskal di media sosial (3 kelas sentimen) | TF-IDF dan Naive Bayes (split 70:30) | Sentimen negatif 74,53%; akurasi Naive Bayes 93,01% | Baru menguji satu algoritma klasik; belum memetakan 4 intensi, sarkasme, maupun XAI/HITL. |
-| [2] | Winata et al. (2023) | Dataset sentimen NusaX bahasa Indonesia & daerah (1.000 sampel) | NB, SVM, LogReg dibanding IndoBERT & XLM-R | IndoBERT-base meraih F1 90,0% (di atas SVM 78,7% & NB 73,1%) | Domain ulasan umum skala kecil; belum membandingkan metode kamus dan biaya RAM/VRAM. |
-| [3] | Koto et al. (2021) | Model bahasa Twitter Indonesia (IndoBERTweet, 26 juta tweet) | Pelatihan lanjut kosakata media sosial vs IndoBERT | Rata-rata F1 86,5% pada 7 tugas teks media sosial | Berfokus pada pre-training; belum mengukur efisiensi terhadap model klasik dalam API produksi. |
-| [4] | Cahyawijaya et al. (2023) | Benchmark NusaCrowd (137 dataset NLP Indonesia) | Uji *zero-shot* pada LLM multibahasa (BLOOMZ, XLM-R) | LLM miliaran parameter berat dijalankan di perangkat lokal | Belum mengkaji aplikasi web operasional yang menggabungkan XAI dan koreksi HITL. |
-| [5] | Wilie et al. (2020) | Tolok ukur IndoNLU (12.760 ulasan SmSA & 4.403 tweet emosi) | IndoBERT & IndoBERT-lite dibanding fastText & mBERT | IndoBERT-large meraih F1 92,72% pada sentimen umum | Belum menguji 4 intensi komentar YouTube kebijakan dan uji penerimaan mitra industri. |
+| 1 | Hidasalim & Razaq (2026) [1] | Komparasi SVM & IndoBERT komentar YouTube MBG | SVM vs IndoBERT-base | IndoBERT 96,52% mengungguli SVM (86,87%) | Baru 2 algoritma & 3 sentimen; belum ada XAI, HITL, atau RAM/VRAM |
+| 2 | Saleh & Hidayat (2026) [2] | Persepsi masyarakat kebijakan fiskal | TF-IDF & Naive Bayes (70:30) | Akurasi NB 93,01%; sentimen negatif 74,53% | Satu algoritma klasik; belum ada 4 intensi, sarkasme, dan web API |
+| 3 | Rahman & Maryani (2026) [5] | Hybrid VADER–IndoBERT teks panjang ambigu | Gabungan skor VADER + IndoBERT | Meningkatkan ketahanan teks ambigu | Fokus polaritas sentimen; belum ada alur HITL & uji beban API |
+| 4 | Setiawan dkk. (2025) [6] | Sentimen putusan MK isu politik | Fine-tuning IndoBERT | Efektif menangkap polaritas isu politik | Belum bandingkan model probabilistik ringan & belum ada XAI |
+| 5 | Wafda dkk. (2025) [16] | Sentimen aspek kebijakan Kurikulum Merdeka | Fine-tuning IndoBERT di X | Pemetaan sentimen aspek efektif | Fokus aspek di X; belum bandingkan 4 paradigma & uji beban API |
+| 6 | Purba dkk. (2025) [17] | Fine-grained sentiment multi-platform | Fine-tuned IndoBERT bertingkat | Akurasi hingga 96% | Belum mengukur RAM/VRAM, McNemar, dan kurasi Maker-Checker HITL |
+| 7 | Suhartono dkk. (2024) [3] | IdSarcasm: Deteksi sarkasme Indonesia | IndoBERT-Base, XLM-R, vs LLM | Fine-tuned IndoBERT unggul jauh atas zero-shot LLM | Terbatas sarkasme biner offline; belum terintegrasi web 4 intensi |
+| 8 | Winata dkk. (2023) [7] | NusaX: Sentimen paralel multibahasa | NB, SVM, LogReg vs IndoBERT & XLM-R | IndoBERT F1 90,0% > SVM 78,7% > NB 73,1% | Sampel kecil ulasan lama; belum ada kamus aturan & audit memori |
+| 9 | Cahyawijaya dkk. (2023) [8] | NusaCrowd: 137 dataset NLP Indonesia | Evaluasi lintas tugas & LLM multibahasa | LLM bermiliar parameter berat di perangkat lokal | Tidak membahas web operasional XAI, HITL, & Experiment Registry |
+| 10 | Bahri & Suadaa (2023) [18] | Sentimen aspek ulasan tempat wisata | ML klasik vs IndoBERT | IndoBERT meraih akurasi 91,48% | Ulasan wisata pendek; belum menguji komentar politik bersarkasme |
+| 11 | Sinapoy dkk. (2023) [19] | Identifikasi berita hoaks di Twitter | LSTM vs IndoBERT | IndoBERT unggul menangkap konteks | Deteksi hoaks biner; belum ada uji ablasi sinyal sarkasme & UAT |
+| 12 | Koto dkk. (2021) [20] | IndoBERTweet untuk bahasa gaul | Pre-training 26 juta tweet | Rata-rata F1 86,5% pada 7 tugas | Fokus pre-training; belum mengukur efisiensi terhadap ML ringan |
 
 ### 2.2 Landasan Teori
-
-1. **Klasifikasi Intensi & Deteksi Sarkasme Kontekstual:** Analisis intensi mengkategorikan tujuan komunikatif teks (`complaint`, `praise`, `question`, `suggestion`), sedangkan sarkasme diidentifikasi sebagai ketidaksesuaian semantik (*semantic incongruity*) ketika ungkapan pujian muncul bersamaan dengan situasi keluhan publik.
-2. **Empat Paradigma Algoritma NLP:**
-   - ***Custom Rule-Based Lexicon*:** Menghitung akumulasi skor valensi kata dengan jendela negasi 3 token, pengali intensifier/diminisher, pemecahan klausa kontras (*"tapi"*, *"padahal"*), disambiguasi pertanyaan retoris, serta aturan inversi sarkasme.
-   - ***Complement Naive Bayes* (`ComplementNB`):** Memperkirakan peluang kelas menggunakan komplemen distribusi fitur untuk mengatasi bias antar-kelas pada representasi gabungan Word TF-IDF (1–3 gram), Character-WB TF-IDF (3–5 gram), dan 15 fitur sinyal linguistik/sarkasme.
-   - ***Support Vector Machine* (`LinearSVC` + Platt Scaling):** Membentuk hyperplane pemisah margin maksimal antar-kelas dengan penyeimbangan norma L2 antarkelompok fitur `(1.0, 0.65, 0.38)` dan kalibrasi probabilitas *CalibratedClassifierCV* (3-fold sigmoid).
-   - ***IndoBERT Transformer* (`indobenchmark/indobert-base-p1`):** Arsitektur *Bidirectional Encoder Representations from Transformers* 12 layer *self-attention* yang dilatih ulang pada korpus bahasa Indonesia dan di-*fine-tune* dengan *class-weighted CrossEntropyLoss* dan *label smoothing*.
-3. **Explainable AI (XAI) Tingkat Kata:** Memberikan transparansi keputusan model secara seragam melalui skor bobot kata: kontribusi aturan pada Lexicon, selisih log-likelihood posterior pada Naive Bayes, koefisien linear pada SVM, serta rata-rata bobot *self-attention* token `[CLS]` pada dua layer teratas IndoBERT.
-4. **Active Learning Human-in-the-Loop (HITL):** Mengurutkan prioritas pemeriksaan manusia menggunakan kombinasi skor ketidaksepakatan antar-model (*disagreement score*) dan margin kedekatan probabilitas teratas (*uncertainty score* = $1 - (p_1 - p_2)$) dengan pola otorisasi *Maker-Checker* (*Analyst* mengusulkan, *Admin* menyetujui).
-5. **Uji Signifikansi *McNemar* & *Cohen's Kappa*:** *Cohen's Kappa* ($\kappa$) mengukur kesepakatan aktual dibanding kesepakatan acak; uji *McNemar* mengevaluasi tabel kontingensi 2x2 kesalahan berpasangan ($n_{10}$ vs $n_{01}$) dengan probabilitas *exact binomial* pada taraf nyata $\alpha = 0,05$.
+Meliputi Klasifikasi Intensi & Sarkasme Kontekstual, Empat Paradigma NLP (`Custom Lexicon`, `ComplementNB`, `LinearSVC + Platt Scaling`, `IndoBERT-base-p1`), Explainable AI (XAI) tingkat token, Active Learning HITL (`uncertainty = 1 - (p1 - p2)` + `disagreement`), arsitektur SDLC *Prototyping* + sub-proses CRISP-DM + JWT 3-Role RBAC, serta evaluasi *Confusion Matrix*, *Cohen's Kappa*, *McNemar's Test*, dan pengujian 5 lapis.
 
 ---
 
-## BAB III — METODOLOGI PENELITIAN
+## BAB III — METODE PENELITIAN
 
-### 3.1 Metode Pengembangan: SDLC Prototyping Terintegrasi Sub-Proses CRISP-DM
-Karena sistem **NLPayy** mencakup rekayasa perangkat lunak web utuh (basis data relasional, REST API, keamanan RBAC, dan antarmuka pengguna) sekaligus riset pemodelan AI, metodologi penelitian disusun memakai **SDLC *Prototyping*** sebagai kerangka utama, dengan **CRISP-DM** sebagai sub-proses khusus pengolahan data dan pemodelan NLP:
-
-```mermaid
-flowchart TB
-    S1["1. SDLC: Analisis Kebutuhan & Observasi Mitra"] --> S2["2. SDLC: Perancangan Sistem, ERD 6 Tabel, & RBAC 3 Peran"]
-    S2 --> C1
-
-    subgraph CRISP["Sub-Proses CRISP-DM (Siklus Data & Pemodelan AI)"]
-        C1["3a. Data Understanding & Preparation\nSterilisasi Zero-Leakage (29.225 Latih + 2.000 Uji), Slang, 15 Sinyal"] --> C2["3b. Modeling 4 Paradigma\nLexicon | Complement NB | LinearSVC | IndoBERT FP16"]
-        C2 --> C3["3c. Evaluation & Registry\nConfusion Matrix, Tuning, Ablation Study, McNemar -> PostgreSQL"]
-    end
-
-    C3 --> S4["4. SDLC: Implementasi REST API FastAPI, Frontend XAI & Active Learning HITL"]
-    S4 --> S5["5. SDLC: Evaluasi Prototipe & Pengujian 5 Lapis (Pytest, Locust, Black-Box, UAT/SUS)"]
-    S5 -->|Revisi Prototipe / Retrain| C1
-    S5 --> S6["6. SDLC: Pengemasan Docker & Deployment"]
-```
-
-### 3.2 Teknik Pengumpulan & Sterilisasi Data (*Zero-Leakage*)
-1. **Korpus Latih Umum & Kebijakan:** Sebanyak **29.225 komentar** (`complaint=7.500`, `suggestion=7.500`, `praise=7.499`, `question=6.726`) yang disterilkan dengan menghapus komentar spam (< 10 karakter), menormalisasi teks dan singkatan gaul (`SLANG_MAP`), serta memeriksa irisan terhadap data uji.
-2. **Data Uji Murni (*Unseen Gold Standard*):** Sebanyak **2.000 komentar organik YouTube** tervalidasi (`Dataset/gold_standard_testset.csv`) yang dikunci *read-only*. Verifikasi otomatis memastikan **0 tumpang tindih mentah (*raw*)** dan **0 tumpang tindih terbersihkan (*normalized clean*)** antara 29.225 data latih dan 2.000 data uji.
-
-### 3.3 Perancangan Arsitektur, RBAC & Basis Data Relasional
-- **Arsitektur REST API:** FastAPI menangani inferensi multi-model dengan penguncian konkurensi *thread lock* saat inisialisasi model serta pembaruan berkas `.joblib` secara atomik (`os.replace`) pada modul *background retraining*.
-- **Keamanan Sesi & 3-Role RBAC:** Autentikasi memakai hashing `bcrypt` (12 rounds) dan JWT HS256 disertai pembatasan percobaan login (*rate limiter* 10 gagal/menit -> HTTP 429), proteksi *stored/reflected XSS*, dan sanitasi ekspor CSV:
-  - `Viewer` (`viewer_mitra`): Akses baca dashboard, matriks benchmark, dan Experiment Registry.
-  - `Analyst` (`analis_ivosights`): Akses `Viewer` + ekstraksi YouTube/CSV, inferensi batch, ekspor laporan, dan pengajuan koreksi HITL.
-  - `Admin` (`admin_nlpayy`): Kontrol penuh verifikasi HITL, CRUD kamus dinamis, manajemen user, dan pemicu *Retraining*.
-- **Basis Data 6 Tabel:** PostgreSQL Cloud (Supabase Session Pooler) via SQLAlchemy ORM dengan fallback otomatis ke SQLite WAL lokal (`users`, `analysis_sessions`, `comment_predictions`, `hitl_reviews`, `experiment_runs`, `lexicon_terms`).
-
-### 3.4 Pemisahan Spesifikasi Komputasi (Pelatihan vs Uji Inferensi Lokal)
-
-| Kebutuhan Komputasi | Lingkungan & Perangkat Keras | Konfigurasi & Tujuan |
-| :--- | :--- | :--- |
-| **Pelatihan & *Fine-Tuning* Model IndoBERT** | **Cloud GPU Google Colab (NVIDIA Tesla T4, 15 GB VRAM, 12 GB RAM)** | *Fine-tuning* `indobenchmark/indobert-base-p1` (*FP16 mixed precision*, *class-weighted CrossEntropyLoss*, *label smoothing* 0,05) pada lingkungan cloud GPU khusus pelatihan model *deep learning* agar terpisah dari pengujian lokal. |
-| **Uji Inferensi, Profiling & Beban Lokal** | **Laptop Pengembang lokal** (Windows 11, Python 3.11, Intel Core i7-12650H 10C/16T, RAM 16 GB) — dipisah antara **mode GPU RTX 2050 (4 GB VRAM)** untuk IndoBERT dan **mode CPU / Container Docker** untuk model klasik | Pengukuran objektif latensi (*ms/komentar*), delta RAM/VRAM, uji otomatis Pytest + Coverage, dan uji konkurensi Locust (20 pengguna bersamaan). |
-
-### 3.5 Rencana Pengujian 5 Lapis Terukur
-
-| Lapisan | Metode & Instrumen | Ambang Keberhasilan Terukur |
-| :---: | :--- | :--- |
-| **1. Performa & Statistik AI** | Evaluasi pada 2.000 unseen Gold Test, *Ablation Study* (4 konfigurasi), & *McNemar's Test* | Accuracy & Macro F1 >= 70%, Cohen's Kappa >= 0,60, dan *McNemar p* < 0,05 atas baseline Lexicon |
-| **2. Profiling & Uji Beban** | Profiling RAM/VRAM + `Locust` 20 *concurrent users* (15 detik) | *p95 latency* API model klasik <= 250 ms dengan tingkat kegagalan (*error rate*) <= 1% |
-| **3. Automated API & Security** | `pytest` + `pytest-cov` terintegrasi di GitHub Actions CI | 100% kasus uji API & keamanan (RBAC, rate-limit, anti-XSS) lulus dengan *backend coverage* >= 80% |
-| **4. Fungsional Web (Black-Box)** | Matriks kasus uji berstandar **ISO/IEC/IEEE 29119-3** | 100% skenario normal, batas karakter, negatif, XAI, HITL, dan ekspor PDF/CSV/XLS berstatus Valid |
-| **5. Penerimaan Mitra (UAT & SUS)** | Demo terstruktur dan kuesioner *System Usability Scale* bersama PT Ivonesia Solusi Data | 100% skenario UAT disetujui (dengan berita acara) dan skor SUS rata-rata >= 75,0 |
-
-### 3.6 Jadwal Pelaksanaan (16 Minggu)
-
-1. **Minggu 1–2:** SDLC Analisis Kebutuhan & CRISP-DM Pemahaman Masalah/Data bersama mitra Ivosights.
-2. **Minggu 2–4:** SDLC Perancangan Arsitektur, ERD 6 tabel PostgreSQL Supabase, dan autentikasi JWT RBAC 3 peran.
-3. **Minggu 4–7:** Sub-proses CRISP-DM (persiapan 29.225 korpus + 2.000 gold test, pemodelan 4 algoritma, *tuning*, Experiment Registry).
-4. **Minggu 7–9:** SDLC Implementasi Web (`login`, `ingestion`, `analytics`, `admin`), XAI tingkat token, Active Learning HITL, dan ekspor laporan.
-5. **Minggu 9–12:** Pengujian Lapis 1–4 (McNemar, Ablation Study, Locust load test, Pytest CI >= 80%, Black-Box ISO/IEC/IEEE 29119-3).
-6. **Minggu 12–16:** Pengemasan Docker, demo & pengesahan UAT/SUS bersama PT Ivonesia Solusi Data, serta penyusunan laporan akhir TA.
+- **3.1 Data & Alat Penelitian:** Kolam 71.179 komentar mentah 7 topik YouTube disaring menjadi `29.225` latih (*Multi-View Co-Training*) + `2.000` uji murni validasi manual (`zero-leakage` 0% tumpang tindih); pemisahan tegas komputasi pelatihan IndoBERT di **Google Colab Cloud GPU (Tesla T4, 15 GB VRAM, 12 GB RAM, FP16)** dengan uji inferensi/profiling lokal di **Laptop Pengembang (i7-12650H, 16 GB RAM, RTX 2050 4 GB VRAM & CPU/Docker)**.
+- **3.2 Prosedur Penelitian:** 6 tahap *SDLC Prototyping* dengan sub-proses *CRISP-DM* ([`proposal_figures/fig_3_1_alur_penelitian.png`](proposal_figures/fig_3_1_alur_penelitian.png)).
+- **3.3 Perancangan:** Kebutuhan Fungsional (`FR-00`–`FR-10`), Nonfungsional (`NFR-01`–`NFR-05`), Arsitektur Pipeline AI, Use Case Diagram, Activity Diagram, Class Diagram 6 tabel ORM, serta Wireframe Low-Fidelity 4 halaman (`docs/proposal_figures/`).
+- **3.4 Gambaran Hasil & Rencana Pengujian 5 Lapis:** Evaluasi **Prototipe Iterasi-1 (Baseline Pra-HITL)** pada 2.000 Gold Standard (`Complement NB 71,35%`, `IndoBERT 71,15%`, `LinearSVC 70,75%`, `Custom Lexicon 61,75%`; Ablation `+5,68%` F1; McNemar *p* = 0,8562 NB vs IndoBERT), dilanjutkan **Iterasi-2 (16 minggu)** mencakup evaluasi subset kebijakan/politik, siklus kurasi *Maker-Checker* pra/pasca-HITL, *deployment* Docker, pengujian `pytest >= 80%`, Locust `<= 250 ms` p95 klasik, Black-Box ISO/IEC/IEEE 29119-3, serta UAT berberita acara + SUS >= 75,0 bersama PT Ivonesia Solusi Data.
 
 ---
 
-## DAFTAR PUSTAKA
+## BAB IV — PENUTUP (JADWAL PENELITIAN 16 MINGGU)
 
-[1] R. Saleh and R. Hidayat, "Evaluasi persepsi masyarakat terhadap kebijakan fiskal melalui pendekatan Text Mining dan Natural Language Processing," *Prosiding Seminar Nasional Penelitian dan Pengabdian Kepada Masyarakat LPPM Universitas 'Aisyiyah Yogyakarta*, vol. 4, pp. 984-994, Feb. 2026.
+| No | Kegiatan Utama | Minggu Aktif |
+| :---: | :--- | :---: |
+| 1 | Studi literatur lanjutan & penyelarasan taksonomi label opini bersama mitra Ivosights | M1–M2 |
+| 2 | Pemantapan arsitektur Prototipe, skema 6 tabel PostgreSQL Supabase, & JWT 3-Role RBAC | M2–M4 |
+| 3 | Eksperimen CRISP-DM lanjutan (evaluasi subset kebijakan/politik, tuning, & Ablation Study) | M4–M7 |
+| 4 | Pengembangan Iterasi-2 (XAI token, siklus kurasi Active Learning HITL, & uji pra/pasca-HITL) | M7–M10 |
+| 5 | Deployment kontainer Docker & pengujian terukur Lapis 1–4 (McNemar, Locust, Pytest, Black-Box) | M10–M13 |
+| 6 | Demo UAT (Berita Acara) & SUS bersama mitra Ivosights, laporan akhir TA, & artikel ilmiah | M13–M16 |
 
-[2] G. I. Winata et al., "NusaX: Multilingual parallel sentiment dataset for 10 Indonesian local languages," in *Proc. 17th Conf. Eur. Chapter Assoc. Comput. Linguistics (EACL)*, May 2023, pp. 815-834.
+---
 
-[3] F. Koto, J. H. Lau, and T. Baldwin, "IndoBERTweet: A pretrained language model for Indonesian Twitter with effective domain-specific vocabulary initialization," in *Proc. 2021 Conf. Empirical Methods Natural Lang. Process. (EMNLP)*, Nov. 2021, pp. 10660-10668.
+## DAFTAR PUSTAKA (21 Referensi IEEE Sesuai Urutan Kemunculan)
 
-[4] S. Cahyawijaya et al., "NusaCrowd: Open source initiative for Indonesian NLP resources," in *Findings Assoc. Comput. Linguistics: ACL 2023*, 2023.
-
-[5] B. Wilie et al., "IndoNLU: Benchmark and resources for evaluating Indonesian natural language understanding," in *Proc. 1st Conf. Asia-Pacific Chapter Assoc. Comput. Linguistics 10th Int. Joint Conf. Natural Lang. Process. (AACL-IJCNLP)*, Dec. 2020, pp. 843-857.
+[1] M. F. H. Hidasalim dan J. A. Razaq, "Komparasi SVM dan IndoBERT dalam Analisis Sentimen Komentar YouTube terhadap Kebijakan Makan Bergizi Gratis (MBG)," *INTECOMS: Journal of Information Technology and Computer Science*, 2026, doi: 10.31539/g806q071.
+[2] R. Saleh dan R. Hidayat, "Evaluasi persepsi masyarakat terhadap kebijakan fiskal melalui pendekatan Text Mining dan Natural Language Processing," dalam *Prosiding Seminar Nasional Penelitian dan Pengabdian Kepada Masyarakat LPPM Universitas 'Aisyiyah Yogyakarta*, vol. 4, Feb. 2026, hlm. 984–994.
+[3] D. Suhartono, W. Wongso, dan A. T. Handoyo, "IdSarcasm: Benchmarking and Evaluating Language Models for Indonesian Sarcasm Detection," *IEEE Access*, vol. 12, hlm. 87323–87332, 2024, doi: 10.1109/ACCESS.2024.3416955.
+[4] J. Cohen, "A Coefficient of Agreement for Nominal Scales," *Educational and Psychological Measurement*, vol. 20, no. 1, hlm. 37–46, 1960.
+[5] B. Rahman dan Maryani, "A Hybrid VADER–IndoBERT Framework for Robust Sentiment Analysis of Long and Ambiguous Indonesian Texts," *Jurnal RESTI*, vol. 10, no. 4, 2026, doi: 10.29207/resti.v10i4.7377.
+[6] V. D. Setiawan, D. U. Iswavigra, dan E. Anggiratih, "Implementation of IndoBERT for Sentiment Analysis of the Constitutional Court's Decision Regarding the Minimum Age of Vice Presidential Candidates," *Scientific Journal of Informatics*, vol. 12, no. 3, 2025, doi: 10.15294/sji.v12i3.26360.
+[7] G. I. Winata dkk., "NusaX: Multilingual Parallel Sentiment Dataset for 10 Indonesian Local Languages," dalam *Proc. EACL*, Mei 2023, hlm. 815–834.
+[8] S. Cahyawijaya dkk., "NusaCrowd: Open Source Initiative for Indonesian NLP Resources," dalam *Findings of ACL 2023*, Jul. 2023, hlm. 13745–13818.
+[9] J. D. M. Rennie, L. Shih, J. Teevan, dan D. R. Karger, "Tackling the Poor Assumptions of Naive Bayes Text Classifiers," dalam *Proc. ICML*, 2003, hlm. 616–623.
+[10] R.-E. Fan dkk., "LIBLINEAR: A Library for Large Linear Classification," *J. Machine Learning Research*, vol. 9, hlm. 1871–1874, 2008.
+[11] B. Wilie dkk., "IndoNLU: Benchmark and Resources for Evaluating Indonesian Natural Language Understanding," dalam *Proc. AACL-IJCNLP*, Des. 2020, hlm. 843–857.
+[12] B. Settles, "Active Learning Literature Survey," *Computer Sciences Technical Report 1648*, Univ. of Wisconsin–Madison, 2009.
+[13] R. S. Pressman dan B. R. Maxim, *Software Engineering: A Practitioner's Approach*, ed. ke-9. New York: McGraw-Hill Education, 2020.
+[14] R. Wirth dan J. Hipp, "CRISP-DM: Towards a Standard Process Model for Data Mining," dalam *Proc. PADD*, 2000, hlm. 29–39.
+[15] Q. McNemar, "Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages," *Psychometrika*, vol. 12, no. 2, hlm. 153–157, 1947.
+[16] A. Wafda, D. H. Fudholi, dan J. Nugraha, "Aspect-Based Sentiment Analysis on Twitter Tweets about the Merdeka Curriculum using IndoBERT," *JITK*, vol. 10, no. 3, 2025, doi: 10.33480/jitk.v10i3.5692.
+[17] R. Purba dkk., "Fine-Grained Sentiment Analysis on Big Data from Multi-Platform in Indonesia," *JITK*, vol. 11, no. 1, 2025, doi: 10.33480/jitk.v11i1.6549.
+[18] C. A. Bahri dan L. H. Suadaa, "Aspect-Based Sentiment Analysis in Bromo Tengger Semeru National Park Indonesia Based on Google Maps User Reviews," *IJCCS*, vol. 17, no. 1, 2023, doi: 10.22146/ijccs.77354.
+[19] M. I. K. Sinapoy, Y. Sibaroni, dan S. S. Prasetyowati, "Comparison of LSTM and IndoBERT Method in Identifying Hoax on Twitter," *Jurnal RESTI*, vol. 7, no. 3, 2023, doi: 10.29207/resti.v7i3.4830.
+[20] F. Koto, J. H. Lau, dan T. Baldwin, "IndoBERTweet: A Pretrained Language Model for Indonesian Twitter with Effective Domain-Specific Vocabulary Initialization," dalam *Proc. EMNLP*, Nov. 2021, hlm. 10660–10668.
+[21] J. Brooke, "SUS: A 'Quick and Dirty' Usability Scale," dalam *Usability Evaluation in Industry*, London: Taylor & Francis, 1996, hlm. 189–194.

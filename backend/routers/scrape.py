@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api", tags=["Scraping Ingestion"])
 class ScrapeRequest(BaseModel):
     video_url: Optional[str] = Field(default=None, description="URL video/shorts YouTube publik")
     post_url: Optional[str] = Field(default=None, description="Alias URL untuk kompatibilitas frontend")
-    max_comments: Optional[int] = Field(default=100, ge=1, le=500, description="Maksimum komentar yang diambil (1-500)")
+    max_comments: Optional[int] = Field(default=100, ge=0, le=50000, description="Maksimum komentar yang diambil (0 = seluruh komentar tersedia, maks 50.000)")
     sort_by: Optional[str] = Field(default="top", description="Pilihan urutan komentar: 'top' (unggulan) atau 'newest' (terbaru)")
 
 

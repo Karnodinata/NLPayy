@@ -87,7 +87,10 @@ def scrape_youtube_comments(
             sort_label = "Teratas (Top/Unggulan)"
 
         live_items = []
-        safety_limit = min(max(int(max_comments or 100), 1), 500)
+        if max_comments is not None and int(max_comments) <= 0:
+            safety_limit = 50000
+        else:
+            safety_limit = min(max(int(max_comments or 100), 1), 50000)
         last_error = None
 
         # Retry otomatis hingga 3x untuk mengantisipasi throttle / halaman HTML kosong sementara dari YouTube

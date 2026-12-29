@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 
 from backend.config import APP_NAME, CORS_ORIGINS, DEBUG, GOLD_TESTSET_PATH, PORT, PROJECT_ROOT, VERSION
 from backend.database import get_db_status
-from backend.routers import auth, classify, experiments, feedback, lexicon, retrain, scrape
+from backend.routers import auth, classify, experiments, feedback, jobs, lexicon, retrain, scrape
 from backend.services.db_seed_service import init_db_and_seed
 
 if str(PROJECT_ROOT) not in sys.path:
@@ -83,6 +83,7 @@ app.include_router(feedback.router)
 app.include_router(retrain.router)
 app.include_router(lexicon.router)
 app.include_router(scrape.router)
+app.include_router(jobs.router)
 
 
 @app.get("/", include_in_schema=False)
@@ -109,6 +110,15 @@ def serve_analytics():
 @app.get("/admin.html", include_in_schema=False)
 def serve_admin():
     return FileResponse(PROJECT_ROOT / "admin.html", headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+
+
+@app.get("/click-fx.js", include_in_schema=False)
+def serve_click_fx():
+    return FileResponse(
+        PROJECT_ROOT / "click-fx.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
 
 
 @app.get("/debug.html", include_in_schema=False)
@@ -157,6 +167,9 @@ def health_check():
             "benchmark": "/api/benchmark",
             "experiments": "/api/experiments",
             "sessions": "/api/sessions",
+            "jobs": "/api/jobs",
+            "jobs_scrape": "/api/jobs/scrape",
+            "jobs_analyze": "/api/jobs/analyze",
             "feedback": "/api/feedback",
             "admin_retrain": "/api/admin/retrain",
             "admin_lexicon": "/api/admin/lexicon",

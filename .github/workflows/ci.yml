@@ -32,8 +32,9 @@ jobs:
           pip install -r requirements.txt
           pip install pytest pytest-cov
 
-      - name: Verify inline JavaScript syntax across all HTML pages
+      - name: Verify JavaScript syntax across HTML pages and click-fx.js
         run: |
+          node --check click-fx.js
           python -c "
           import re, subprocess, tempfile, os
           for html_file in ['login.html', 'ingestion.html', 'analytics.html', 'admin.html']:
@@ -53,9 +54,9 @@ jobs:
               print(f'[OK] {html_file}: {len(scripts)} script blocks verified')
           "
 
-      - name: Run Pytest API, ORM, JWT, RBAC & XAI suite with coverage
+      - name: Run Pytest API, ORM, JWT, RBAC, XAI & Decoupled Component suite with coverage
         env:
           DATABASE_URL: ""
           NLPAYY_JWT_SECRET: "ci-test-jwt-secret-key-minimum-32-bytes-long"
         run: |
-          pytest tests/test_api.py -v --cov=backend --cov-report=term-missing --cov-fail-under=80
+          pytest tests/ -v --cov=backend --cov-report=term-missing --cov-fail-under=80

@@ -443,6 +443,156 @@ def test_security_hardening_and_rate_limiting():
         _reset_login_rate_limiter()
 
 
+def test_background_jobs_rbac_and_validation():
+    analyst_token = _login_as(
+        os.getenv("NLPAYY_ANALYST_USER", "analis_ivosights"),
+        os.getenv("NLPAYY_ANALYST_PASSWORD", "analyst_nlpayy_2026"),
+    )
+    analyst_hdr = {"Authorization": f"Bearer {analyst_token}"}
+    viewer_token = _login_as(
+        os.getenv("NLPAYY_VIEWER_USER", "viewer_mitra"),
+        os.getenv("NLPAYY_VIEWER_PASSWORD", "viewer_nlpayy_2026"),
+    )
+    viewer_hdr = {"Authorization": f"Bearer {viewer_token}"}
+
+    # 1. Tanpa token -> 401
+    assert client.post("/api/jobs/scrape", json={"video_url": "https://youtu.be/XVKUXi--rG8"}).status_code == 401
+    assert client.post("/api/jobs/analyze", json={"models": ["lexicon"], "csv_data": "komentar\nKomentar valid panjang"}).status_code == 401
+    assert client.get("/api/jobs").status_code == 401
+
+    # 2. Viewer -> 403 untuk enqueue, 200 untuk read list
+    assert client.post("/api/jobs/scrape", json={"video_url": "https://youtu.be/XVKUXi--rG8"}, headers=viewer_hdr).status_code == 403
+    assert client.post("/api/jobs/analyze", json={"models": ["lexicon"], "csv_data": "komentar\nKomentar valid panjang"}, headers=viewer_hdr).status_code == 403
+    assert client.get("/api/jobs", headers=viewer_hdr).status_code == 200
+
+    # 3. Validasi input pada enqueue scrape & analyze
+    assert client.post("/api/jobs/scrape", json={"video_url": "   "}, headers=analyst_hdr).status_code == 422
+    assert client.post("/api/jobs/analyze", json={"models": ["lexicon"]}, headers=analyst_hdr).status_code == 400
+    oversized_csv = "komentar\n" + ("x" * (5 * 1024 * 1024 + 512))
+    assert client.post("/api/jobs/analyze", json={"models": ["lexicon"], "csv_data": oversized_csv}, headers=analyst_hdr).status_code == 413
+
+    # 4. Job tidak ditemukan -> 404
+    assert client.get("/api/jobs/JOB-NOT-FOUND-999", headers=analyst_hdr).status_code == 404
+
+
+def test_background_scrape_and_analyze_jobs_end_to_end(monkeypatch):
+    import time
+    from backend.services import job_service
+
+    analyst_token = _login_as(
+        os.getenv("NLPAYY_ANALYST_USER", "analis_ivosights"),
+        os.getenv("NLPAYY_ANALYST_PASSWORD", "analyst_nlpayy_2026"),
+    )
+    analyst_hdr = {"Authorization": f"Bearer {analyst_token}"}
+
+    # 1. Mock scrape sukses & jalankan background scrape job
+    def _fake_scrape_ok(video_url, max_comments=100, sort_by="top"):
+        return {
+            "status": "success",
+            "platform": "youtube",
+            "video_id": "XVKUXi--rG8",
+            "total_extracted": 2,
+            "message": "Berhasil menarik 2 komentar uji.",
+            "comments": [
+                "Pelayanan sistem publik ini sangat membantu dan responsif sekali.",
+                "Sebaiknya pemerintah mempercepat proses digitalisasi antrean.",
+            ],
+            "items": [
+                {"username": "@warga_1", "raw_text": "Pelayanan sistem publik ini sangat membantu dan responsif sekali."},
+                {"username": "@warga_2", "raw_text": "Sebaiknya pemerintah mempercepat proses digitalisasi antrean."},
+            ],
+        }
+
+    monkeypatch.setattr(job_service, "scrape_youtube_comments", _fake_scrape_ok)
+    q_scrape = client.post(
+        "/api/jobs/scrape",
+        json={"video_url": "https://youtu.be/XVKUXi--rG8", "max_comments": 0, "sort_by": "top"},
+        headers=analyst_hdr,
+    )
+    assert q_scrape.status_code == 200
+    scrape_job_id = q_scrape.json()["job_id"]
+
+    scrape_job = None
+    for _ in range(50):
+        poll = client.get(f"/api/jobs/{scrape_job_id}", headers=analyst_hdr)
+        assert poll.status_code == 200
+        scrape_job = poll.json()["job"]
+        if scrape_job["status"] in ("completed", "failed"):
+            break
+        time.sleep(0.05)
+
+    assert scrape_job is not None and scrape_job["status"] == "completed"
+    assert scrape_job["meta"]["total_extracted"] == 2
+    assert scrape_job["meta"]["video_id"] == "XVKUXi--rG8"
+    assert len(scrape_job["result"]["items"]) == 2
+
+    # 2. Mock scrape gagal -> status failed dengan pesan error
+    monkeypatch.setattr(
+        job_service,
+        "scrape_youtube_comments",
+        lambda **_kw: {"status": "error", "message": "Video tidak tersedia untuk pengujian."},
+    )
+    q_fail = client.post(
+        "/api/jobs/scrape",
+        json={"video_url": "https://youtu.be/INVALIDVID1"},
+        headers=analyst_hdr,
+    )
+    assert q_fail.status_code == 200
+    fail_job_id = q_fail.json()["job_id"]
+    fail_job = None
+    for _ in range(50):
+        poll = client.get(f"/api/jobs/{fail_job_id}", headers=analyst_hdr)
+        fail_job = poll.json()["job"]
+        if fail_job["status"] in ("completed", "failed"):
+            break
+        time.sleep(0.05)
+    assert fail_job is not None and fail_job["status"] == "failed"
+    assert "tidak tersedia" in (fail_job["error"] or "")
+
+    # 3. Jalankan background analyze job via CSV dan verifikasi tersimpan di /api/sessions/{session_uid}
+    csv_payload = (
+        "komentar_raw,username\n"
+        "ok,@noise_pendek\n"
+        "Kebijakan kenaikan tarif ini sangat memberatkan masyarakat kecil setiap hari!,@warga_protes\n"
+        "Sebaiknya pemerintah segera membuat jalur pengaduan transparan secara daring.,@warga_saran\n"
+    )
+    q_analyze = client.post(
+        "/api/jobs/analyze",
+        json={"models": ["lexicon", "naive_bayes"], "csv_data": csv_payload, "limit": 10},
+        headers=analyst_hdr,
+    )
+    assert q_analyze.status_code == 200
+    analyze_job_id = q_analyze.json()["job_id"]
+
+    analyze_job = None
+    for _ in range(100):
+        poll = client.get(f"/api/jobs/{analyze_job_id}", headers=analyst_hdr)
+        assert poll.status_code == 200
+        analyze_job = poll.json()["job"]
+        if analyze_job["status"] in ("completed", "failed"):
+            break
+        time.sleep(0.1)
+
+    assert analyze_job is not None and analyze_job["status"] == "completed"
+    session_uid = analyze_job["meta"]["session_uid"]
+    assert session_uid and session_uid.startswith("SES-")
+    assert analyze_job["meta"]["total_analyzed"] == 2
+
+    # Pastikan sesi bisa langsung diambil ulang oleh analytics.html lewat /api/sessions/{session_uid}
+    sess_res = client.get(f"/api/sessions/{session_uid}", headers=analyst_hdr)
+    assert sess_res.status_code == 200
+    sess_body = sess_res.json()
+    assert sess_body["session"]["session_uid"] == session_uid
+    assert len(sess_body["predictions"]) == 2
+
+    # Pastikan GET /api/jobs mengembalikan ringkasan tanpa result blob
+    list_res = client.get("/api/jobs?limit=10", headers=analyst_hdr)
+    assert list_res.status_code == 200
+    listed_ids = {j["job_id"] for j in list_res.json()["jobs"]}
+    assert {scrape_job_id, analyze_job_id}.issubset(listed_ids)
+    assert all("result" not in j for j in list_res.json()["jobs"])
+
+
 if __name__ == "__main__":
     import pytest
 
