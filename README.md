@@ -110,7 +110,7 @@ python run_server.py
 
 Open `http://localhost:8000/login.html` (or `/ingestion.html`, `/analytics.html`, `/admin.html`, `/docs`).
 
-### 1b. Standalone / Headless NLP Core Endpoint (Tanpa UI, Login, DB, & Crawler)
+### 1b. Standalone / Headless NLP Core Endpoint
 
 Untuk integrasi atau pengujian langsung ke mesin NLP (mis. ditembak dari ekosistem **Ripple10**), jalankan hanya service NLP headless pada port `8001` (lihat panduan lengkap di [`components/README.md`](components/README.md)):
 
